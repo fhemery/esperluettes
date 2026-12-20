@@ -1,4 +1,6 @@
+import fs from 'node:fs';
 import { defineConfig, devices } from '@playwright/test';
+import { parse } from 'dotenv';
 
 /**
  * E2E suite.
@@ -17,7 +19,11 @@ import { defineConfig, devices } from '@playwright/test';
  * than hopes.
  */
 
-export const BASE_URL = process.env.E2E_BASE_URL ?? `http://localhost:${process.env.E2E_PORT ?? 8080}`;
+// The host port of the e2e instance: shifted in a second worktree's .env
+// (`pnpm run worktree`, Takt). Inside the container it is always 8080.
+const E2E_PORT = process.env.E2E_PORT ?? (fs.existsSync('.env') ? parse(fs.readFileSync('.env')).E2E_PORT : undefined) ?? '8080';
+
+export const BASE_URL = process.env.E2E_BASE_URL ?? `http://localhost:${E2E_PORT}`;
 
 export default defineConfig({
   testDir: './e2e/tests',
@@ -57,7 +63,7 @@ export default defineConfig({
   ],
 
   webServer: {
-    command: `./vendor/bin/sail artisan serve --env=e2e --host=0.0.0.0 --port=${process.env.E2E_PORT ?? 8080}`,
+    command: './vendor/bin/sail artisan serve --env=e2e --host=0.0.0.0 --port=8080',
     url: BASE_URL,
     reuseExistingServer: !process.env.CI,
     timeout: 120_000,

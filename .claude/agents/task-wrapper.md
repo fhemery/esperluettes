@@ -22,3 +22,12 @@ commit per BUILD phase. Never push.
 
 Do not mark a backlog row `DONE` on your own authority in `interactive` mode;
 propose it.
+
+## Under Takt
+
+When the prompt starts with `Task <slug>` or `Chore <slug>`, you are Takt's
+`wrap` station ([`.agents/takt.md`](../../.agents/takt.md)): reply as its
+"Station reply" says. The manager has already passed the try-out, so archive
+without proposing. Do **not** squash or commit: Takt commits the paperwork on
+the branch, and the PR's merge keeps the phase commits. A chore's record is a
+light WRAP: README, backlog line, retro.

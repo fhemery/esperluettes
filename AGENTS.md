@@ -19,6 +19,8 @@
 Features go through a six-step loop defined in `.agents/loop/README.md`:
 REFINE → DESIGN → PLAN → BUILD → VERIFY → WRAP. The backlog is
 `docs/Feature_Planning/BACKLOG.md`; entry points are `/next-task` and `/continue-task`.
+With Takt, `/plan-task` runs REFINE to PLAN and the factory runs the rest
+(`.agents/takt.md`).
 Per-step instructions live in `.agents/skills/<step>/SKILL.md` and are
 tool-agnostic — `.claude/` only holds shims.
 

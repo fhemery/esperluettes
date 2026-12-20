@@ -149,7 +149,8 @@ Fill §1 of `CONTEXT.md`. Rules:
 - End with the §0 Handoff entry (`REFINE → DESIGN+PLAN`): how many blocking
   questions you asked, the assumptions the user is likeliest to reverse, parked technical constraints, the seams (at 5).
 
-`CONTEXT.md` is git-ignored: do not commit it. Run `pnpm run gate` only if this
+Do not commit `CONTEXT.md`: whoever dispatched you does (`/plan-task` with the
+plan, the manual loop with the next phase). Run `pnpm run gate` only if this
 step changed tracked docs (e.g. absorbing a sibling task, a renamed folder), and
 commit those (follow the `commit` skill) — an uncaught broken link here is
 exactly what sits invisible until an unrelated change stumbles on it later.

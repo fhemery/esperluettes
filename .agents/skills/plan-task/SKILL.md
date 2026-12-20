@@ -1,0 +1,65 @@
+---
+name: plan-task
+description: Refine, design and plan one backlog task interactively, then hand it to Takt. Use when the user says "/plan-task <slug>", or asks to prepare a task for the factory. Runs REFINE and DESIGN+PLAN as the loop does, commits the task folder on main, and makes the entry ready with `takt ready`.
+---
+
+# Plan a task for the line
+
+You are the **orchestrator** of the first half of the loop
+([`.agents/loop/README.md`](../../loop/README.md)): REFINE, then DESIGN+PLAN.
+BUILD, VERIFY and WRAP are Takt's ([`.agents/takt.md`](../../takt.md)). The
+rules of `next-task` §4 hold here: you dispatch, you never write the spec or
+the plan in this thread.
+
+## 1. Select
+
+The user names the task: `/plan-task <slug>`. Without one, list the `TODO`
+entries of [`BACKLOG.md`](../../../docs/Feature_Planning/BACKLOG.md) and ask
+which. Refuse an entry that is not `TODO`, `WIP:REFINE`, `WIP:DESIGN` or
+`WIP:PLAN` (it is ready or on the line already), and an `auto` one: a chore
+goes to the line from its request (`/add-task` made it ready).
+
+## 2. Set up, on `main`
+
+- Work in the main checkout, on `main`. `git status --short` must be clean,
+  apart from this task's folder; else stop and ask. `git pull --ff-only`.
+- `00-request.md` must exist: if not, ask for the request, as `next-task` §2
+  says. `CONTEXT.md` must exist: copy the template if not.
+- Set the backlog status to `WIP:REFINE`.
+
+## 3. Refine, design, plan
+
+Exactly as `next-task` §4, for the first two rows only, with its models:
+
+1. `feature-refiner` (asks only about blocking points; rates the complexity;
+   on 1–2 it writes §2 and §3 too). Write the rating into the backlog entry as
+   `complexity:N` after the mode, if it is not there yet: Takt picks the
+   builder's model from it.
+2. On 3–5: `architect-planner` (DESIGN+PLAN; on 5 it may split the task and
+   file the other slices as `TODO` entries — they need their own
+   `/plan-task`).
+
+Set `WIP:DESIGN` and `WIP:PLAN` as the steps pass.
+
+## 4. Review with the user
+
+This is the stop `interactive` mode makes after PLAN: show the phase index
+(§3.1), the assumptions of §4 and the riskiest phase from §0. Wait for the
+user's word. A change they ask for goes back to the agent that owns the
+section.
+
+## 5. Hand to the line
+
+1. `pnpm --silent backlog ready-check <slug>` must print nothing. Fix what it
+   names, through the owning agent.
+2. Commit the folder and the backlog line on `main`:
+   `git add docs/Feature_Planning/<slug>/ docs/Feature_Planning/BACKLOG.md`,
+   then `git commit -m "docs(planning): plan <slug>"` (the `commit` skill).
+   Commit split slices' folders too.
+3. `takt ready <slug>`. It runs the same check, sets `READY` and commits it.
+   Refused `engine-down`: say that `takt start` must run, and leave the task
+   planned; `takt ready <slug>` makes it ready later.
+4. Report: the phase count, the model of each risky phase, where it stands in
+   `takt queue`.
+
+Never push: the task's PR carries these commits to `origin`.
