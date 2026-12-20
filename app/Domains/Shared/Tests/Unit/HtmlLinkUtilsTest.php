@@ -82,3 +82,22 @@ describe('HtmlLinkUtils::stripExternalLinks', function () {
         expect($result)->toContain('<a href="https://example.com/page">link</a>');
     });
 });
+
+// libxml 2.14+ (Ubuntu 26.04) dropped loose text with the old `<?xml encoding ?>` prefix.
+describe('HtmlLinkUtils keeps the whole fragment', function () {
+    it('keeps plain text with no element', function () {
+        expect(HtmlLinkUtils::addTargetBlankToExternalLinks('Une description'))->toContain('Une description');
+        expect(HtmlLinkUtils::stripExternalLinks('Une description'))->toContain('Une description');
+    });
+
+    it('keeps text on both sides of a top-level element', function () {
+        $result = HtmlLinkUtils::addTargetBlankToExternalLinks('avant<br>après');
+        expect($result)->toContain('avant')->toContain('<br>')->toContain('après');
+    });
+
+    it('keeps accented text as UTF-8 and adds no prefix or wrapper', function () {
+        config(['app.url' => 'https://example.com']);
+        $result = HtmlLinkUtils::addTargetBlankToExternalLinks('<p>Élan <a href="https://other.org">là</a></p>');
+        expect($result)->toBe('<p>Élan <a href="https://other.org" target="_blank" rel="noopener noreferrer">là</a></p>');
+    });
+});

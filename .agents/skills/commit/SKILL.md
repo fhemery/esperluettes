@@ -8,8 +8,9 @@ description: Write and make a git commit that matches this project's conventions
 ## Before you commit
 
 - **Only commit when asked**, or at the end of a BUILD phase (see
-  `.agents/loop/README.md`'s "Gate" section). `CONTEXT.md` is git-ignored, so
-  REFINE, DESIGN and PLAN usually have nothing to commit; WRAP leaves its
+  `.agents/loop/README.md`'s "Gate" section). REFINE, DESIGN and PLAN do not
+  commit `CONTEXT.md` themselves: `/plan-task` commits it with the plan, and
+  in the manual loop it rides along with the next phase commit; WRAP leaves its
   paperwork uncommitted for `squash-branch` to fold into the last build commit.
   Never commit speculatively mid-work.
 - Never commit on `main`. Branch first: `git checkout -b <type>/<short-slug>`.

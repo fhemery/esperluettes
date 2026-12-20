@@ -52,6 +52,12 @@ function main() {
         }
     }
 
+    // A Takt worktree commits only what its gate station already passed.
+    if (process.cwd().split(path.sep).join('/').includes('/.takt/worktrees/')) {
+        log('Skipping deptrac and tests (Takt worktree: its gate station ran them)');
+        process.exit(0);
+    }
+
     // Deptrac (optional)
     if (process.env.SKIP_DEPTRAC === '1') {
         log('Skipping Deptrac (SKIP_DEPTRAC=1)');

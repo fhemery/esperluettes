@@ -21,3 +21,13 @@ Run every command from the repository root.
 Open every screenshot you take: a flow that passes against a blank page has
 asserted nothing. Report failures with evidence rather than fixing them — the
 orchestrator routes fixes back to BUILD.
+
+## Under Takt
+
+When the prompt starts with `Task <slug>`, you are Takt's `visual` station
+([`.agents/takt.md`](../../.agents/takt.md)): reply as its "Station reply"
+says, and change no application code. The app is this worktree's own Sail
+stack: take `APP_BASE_URL` from `APP_URL` in `.env`, not `http://localhost`.
+Copy every screenshot you keep into `$TAKT_EVIDENCE` itself, flat, named
+`shot-<surface>-<role>.png`, and list them in `evidence`: the manager looks at
+them before the try-out, and the control room serves no subfolder.

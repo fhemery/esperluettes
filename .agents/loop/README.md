@@ -16,7 +16,8 @@ backlog and the task folders.
 |---------|----------|
 | `/next-task` | first entry with status `TODO` in [`BACKLOG.md`](../../docs/Feature_Planning/BACKLOG.md) → start it at REFINE |
 | `/continue-task` | first entry with status `WIP:*` → resume at that step (ask if several are WIP) |
-| `/add-task` | append a new entry, write `00-request.md`, stop |
+| `/add-task` | append a new entry, write `00-request.md`, stop (an `auto` entry is made ready for Takt) |
+| `/plan-task <folder>` | REFINE and DESIGN+PLAN, then hand the task to Takt, which runs BUILD, VERIFY and WRAP: [`../takt.md`](../takt.md) |
 
 ## The six steps
 
@@ -280,9 +281,10 @@ Honours `LOCAL_RUNNER` (`php` or `sail`) like the husky hooks. A phase is not
 finished until the gate is green — this is rule #4 of `AGENTS.md` made
 mechanical.
 
-**Commits: one per BUILD phase, nothing else.** `CONTEXT.md` and `shots/` are
-git-ignored (`git add -f` one only to carry a task to another machine), so
-REFINE, DESIGN and PLAN leave nothing to commit by themselves — the branch
+**Commits: one per BUILD phase, nothing else.** `shots/` is git-ignored.
+`CONTEXT.md` is tracked, so that Takt's worktrees see the plan, but REFINE,
+DESIGN and PLAN do not commit it by themselves: it rides along with the next
+phase commit (with `/plan-task`, it is committed with the plan) — the branch
 history is code, not paperwork. If such a step does change tracked files (a
 renamed task folder, an absorbed sibling task, backlog rows from a split), run
 `pnpm run gate` (cheap when nothing code-related changed) and commit them, as a

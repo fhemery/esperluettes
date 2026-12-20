@@ -43,7 +43,15 @@ Add a task to `docs/Feature_Planning/BACKLOG.md`. Do **not** start working on it
    <what you already know you do not want>
    ```
 
-5. Report the backlog entry and where it landed.
+5. **An `auto` entry goes to Takt's line at once** ([`.agents/takt.md`](../../.agents/takt.md)):
+   it has no plan, the request is its brief. In the main checkout, on `main`:
+   commit the folder and the backlog line
+   (`git add docs/Feature_Planning/<slug>/ docs/Feature_Planning/BACKLOG.md`,
+   `git commit -m "docs(planning): add <slug>"`), then run `takt ready <slug>`.
+   Refused `engine-down`: say that `takt start` must run, and that
+   `takt ready <slug>` makes it ready later. An `interactive` entry stays
+   `TODO`: `/plan-task <slug>` prepares it for the line.
+6. Report the backlog entry, where it landed, and whether it is ready.
 
 Request:
 

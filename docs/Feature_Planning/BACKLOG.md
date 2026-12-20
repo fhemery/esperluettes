@@ -8,10 +8,12 @@ This file is the loop's mutable state and lives next to the task folders it
 points at; `.agents/loop/` holds only the static protocol and templates.
 
 Statuses: `TODO` · `WIP:<STEP>` · `BLOCKED:<reason>` — WRAP moves the entry to
-`## Done` once it is finished.
+`## Done` once it is finished. Takt adds `READY` (planned, waiting for the
+line), `BUILT`, `APPROVED` and `CANCELLED`; see
+[`.agents/takt.md`](../../.agents/takt.md).
 Steps: `REFINE DESIGN PLAN BUILD VERIFY WRAP`
 Modes: `interactive` (stop at each step) · `auto` (run through, report at the end)
-Optional hint after the mode: `complexity:1`–`complexity:5` — a guess made when the task was filed; it only picks the REFINE model.
+Optional hint after the mode: `complexity:1`–`complexity:5` — a guess made when the task was filed, which picks the REFINE model; `/plan-task` writes REFINE's rating there, and Takt picks the builder's model from it.
 
 Order matters: the top-most `TODO` is the next task. Entries are unnumbered on
 purpose — move or insert one anywhere without touching the others.

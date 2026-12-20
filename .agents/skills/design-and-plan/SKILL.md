@@ -26,8 +26,9 @@ Read `CONTEXT.md` §0 (Handoff), §1 and §4, then follow in order:
    contracts, §3 holds paths, signatures and named tests, and neither repeats
    the other.
 
-`CONTEXT.md` is git-ignored: there is nothing to commit after §3 unless you also
-changed tracked files (backlog rows from a split — commit those with the gate
+Do not commit `CONTEXT.md`: whoever dispatched you does (`/plan-task` with the
+plan, the manual loop with the next phase). Commit nothing after §3 unless you
+also changed other tracked files (backlog rows from a split — commit those with the gate
 green). The §0 Handoff entry
 (`DESIGN+PLAN → BUILD`) holds what BUILD cannot read off the plan: the riskiest
 phase, the assumption most likely to be reversed, anything verified in the code
