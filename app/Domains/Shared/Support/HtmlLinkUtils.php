@@ -17,11 +17,9 @@ class HtmlLinkUtils
         $appUrl = config('app.url');
         $appHost = $appUrl ? parse_url($appUrl, PHP_URL_HOST) : null;
 
-        $dom = new \DOMDocument('1.0', 'UTF-8');
-        $internalErrors = libxml_use_internal_errors(true);
-        $dom->loadHTML('<?xml encoding="utf-8" ?>' . $html, LIBXML_HTML_NOIMPLIED | LIBXML_HTML_NODEFDTD);
+        [$dom, $root] = self::parseFragment($html);
 
-        $links = $dom->getElementsByTagName('a');
+        $links = $root->getElementsByTagName('a');
         /** @var \DOMElement $a */
         foreach ($links as $a) {
             $href = $a->getAttribute('href');
@@ -46,9 +44,7 @@ class HtmlLinkUtils
             }
         }
 
-        $result = str_replace('<?xml encoding="utf-8" ?>', '', $dom->saveHTML());
-        libxml_use_internal_errors($internalErrors);
-        return $result;
+        return self::saveFragment($dom, $root);
     }
 
     /**
@@ -64,11 +60,9 @@ class HtmlLinkUtils
         $appUrl = config('app.url');
         $appHost = $appUrl ? parse_url($appUrl, PHP_URL_HOST) : null;
 
-        $dom = new \DOMDocument('1.0', 'UTF-8');
-        $internalErrors = libxml_use_internal_errors(true);
-        $dom->loadHTML('<?xml encoding="utf-8" ?>' . $html, LIBXML_HTML_NOIMPLIED | LIBXML_HTML_NODEFDTD);
+        [$dom, $root] = self::parseFragment($html);
 
-        $links = $dom->getElementsByTagName('a');
+        $links = $root->getElementsByTagName('a');
         // Collect nodes to remove (modifying during iteration is unsafe)
         $toUnwrap = [];
         /** @var \DOMElement $a */
@@ -101,8 +95,36 @@ class HtmlLinkUtils
             $parent->removeChild($a);
         }
 
-        $result = str_replace('<?xml encoding="utf-8" ?>', '', $dom->saveHTML());
+        return self::saveFragment($dom, $root);
+    }
+
+    /**
+     * Parse an HTML fragment inside a wrapper element of a full UTF-8 document.
+     * Not the `<?xml encoding ?>` prefix with LIBXML_HTML_NOIMPLIED: libxml 2.14+
+     * reads that prefix as a comment and drops loose top-level text.
+     *
+     * @return array{0: \DOMDocument, 1: \DOMElement}
+     */
+    private static function parseFragment(string $html): array
+    {
+        $dom = new \DOMDocument('1.0', 'UTF-8');
+        $internalErrors = libxml_use_internal_errors(true);
+        $dom->loadHTML('<!DOCTYPE html><html><head><meta charset="utf-8"></head><body><div>' . $html . '</div></body></html>');
+        libxml_clear_errors();
         libxml_use_internal_errors($internalErrors);
-        return $result;
+
+        /** @var \DOMElement $root */
+        $root = $dom->getElementsByTagName('body')->item(0)->firstChild;
+        return [$dom, $root];
+    }
+
+    /** The wrapper's children, serialized: the fragment as it now stands. */
+    private static function saveFragment(\DOMDocument $dom, \DOMElement $root): string
+    {
+        $html = '';
+        foreach ($root->childNodes as $node) {
+            $html .= $dom->saveHTML($node);
+        }
+        return $html;
     }
 }
