@@ -9,7 +9,6 @@
 
 import path from 'path';
 import { spawnSync } from 'child_process';
-import { runStagedTests } from './launch_staged_tests.js';
 import { makeLog, fileExists, runCmd as runCmdBase, determineRunner } from './utils.js';
 
 const log = makeLog('husky');
@@ -29,7 +28,7 @@ function getAddedFiles() {
     return out.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
 }
 
-function main() {
+async function main() {
     // Determine runner (shared logic)
     let runner = determineRunner();
 
@@ -90,6 +89,8 @@ function main() {
     // Delegate test execution to the staged tests launcher (imported)
     try {
         log('Delegating tests to scripts/launch_staged_tests.js (import call)');
+        // Loaded here: it needs js-yaml, and a Takt worktree may have no node_modules.
+        const { runStagedTests } = await import('./launch_staged_tests.js');
         const code = runStagedTests();
         if (code !== 0) process.exit(code);
     } catch (e) {

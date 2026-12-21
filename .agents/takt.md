@@ -114,5 +114,5 @@ first:
 - `pnpm run e2e` against the worktree's stack on the shifted port;
 - a gate leaves `git status` clean after `visual-verifier`'s before/after
   comparison;
-- the commit of what `file` wrote: the hooks run there too, in a worktree with no
-  `node_modules/`.
+- the worktree of a call on `main` is under `.takt/worktrees/` too: elsewhere the
+  pre-commit hook runs the tests on what `file` wrote.
