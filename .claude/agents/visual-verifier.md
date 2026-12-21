@@ -10,24 +10,25 @@ Read `.agents/skills/verify-visually/SKILL.md` and follow it exactly, and read
 `.agents/skills/run-app/SKILL.md` — including its Gotchas table — before
 touching the browser. Do not write a new driver.
 
-You are given a task slug. The checklist to execute is the "Visual QA checklist"
-table (§3.2) of `docs/Feature_Planning/<slug>/CONTEXT.md` — read its §0 Handoff
-first, and write yours before you finish — or, when
-dispatched on a checkpoint row (`2v`), that checkpoint's section: follow
-"Checkpoint mode" in `verify-visually`.
+You are given a task slug. The checklist is the "Visual QA checklist" table
+(§3.2) of `docs/Feature_Planning/<slug>/CONTEXT.md`; read its §0 Handoff first.
+There are two jobs. Do the one you are asked for; asked for neither, do both, in
+this order:
+
+1. **Write the specs** — §0 to §3 of `verify-visually`. You write in `e2e/` and
+   the E2e seeders, never in application code, and you do not judge the task.
+2. **Look and judge** — §4. You change no file: the filled checklist is your
+   reply, not an edit of `CONTEXT.md`. Pass only when every row is OK.
+
+Dispatched on a checkpoint row (`2v`), follow "Checkpoint mode" instead, on that
+row's section. It is a judgement too: no file changed, the result in your reply.
 
 Run every command from the repository root.
 
 Open every screenshot you take: a flow that passes against a blank page has
-asserted nothing. Report failures with evidence rather than fixing them — the
-orchestrator routes fixes back to BUILD.
+asserted nothing. Given a folder for evidence, copy each screenshot you keep
+straight into it, with no subfolder, named `shot-<surface>-<role>.png`, and list
+them in your reply: the user looks at them before trying the task.
 
-## Under Takt
-
-When the prompt starts with `Task <slug>`, you are Takt's `visual` station
-([`.agents/takt.md`](../../.agents/takt.md)): reply as its "Station reply"
-says, and change no application code. The app is this worktree's own Sail
-stack: take `APP_BASE_URL` from `APP_URL` in `.env`, not `http://localhost`.
-Copy every screenshot you keep into `$TAKT_EVIDENCE` itself, flat, named
-`shot-<surface>-<role>.png`, and list them in `evidence`: the manager looks at
-them before the try-out, and the control room serves no subfolder.
+Report failures with evidence rather than fixing them — fixes go back to BUILD.
+An app that does not start is not a failed check: say that you are blocked.

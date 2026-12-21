@@ -9,6 +9,9 @@ Tests render Blade; they do not run Alpine. Anything client-side, any asset
 loading, any "the tab appeared for the wrong user" bug is only provable in a
 browser. That is what this step is for.
 
+It is two jobs, which may be asked for separately: **write the specs** (§0 to
+§3), then **look and judge** (§0, then §4), which changes no file.
+
 **The output of this step is specs that stay.** Not a throwaway script — a spec
 in [`e2e/`](../../../e2e/README.md) that runs on every later `pnpm run e2e` and
 catches the regression next time. Read `e2e/README.md` before writing anything.
@@ -109,18 +112,23 @@ expectation and confirm it fails. A green test that cannot fail is worse than
 no test — and a spec that passes while the session is not really logged in has
 happened here before.
 
-## 4. Report
+Once the specs are written, run `pnpm run gate`, and add a §0 Handoff entry
+(VERIFY → WRAP) to `CONTEXT.md`: rows covered by new specs, rows pushed back to
+BUILD as feature tests, rows you could not automate and why.
 
-- Fill the checklist's `OK?` column: ✅, ❌ with the failure, or `n/a` with the
-  reason.
+## 4. Look and judge
+
+Run the specs (§3), and look at the rows no spec covers through the `run-app`
+driver. Change no file: everything below goes in your reply, and whoever
+launched you keeps it.
+
+- The whole checklist, its `OK?` column filled: ✅, ❌ with the failure, or `n/a`
+  with the reason.
 - On failure, the trace and screenshot are already captured —
-  `pnpm run e2e:report`. Do not add success screenshots; they cost tokens and
-  prove nothing an assertion does not.
-- Run `pnpm run gate` one last time.
-- Write the result into `CONTEXT.md` §5 and add a §0 Handoff entry
-  (VERIFY → WRAP): what to fold into the record, flaky or manual rows.
-- Report: rows covered by new specs, rows pushed back to BUILD as feature
-  tests, rows that failed, rows you could not automate and why.
+  `pnpm run e2e:report`. Do not add success screenshots for a row a spec
+  asserts; they cost tokens and prove nothing more. A row checked by eye keeps
+  its screenshot.
+- For WRAP: what to fold into the record, flaky or manual rows.
 
 Rows that genuinely cannot be automated — "does this spacing feel right", "is
 this the correct shade" — go to the user as a short list to eyeball, not as a
@@ -143,9 +151,10 @@ Write no spec and change no code.
    capture again, restore with `git checkout HEAD -- <paths>` +
    `git clean -fd <paths>`. Identical screenshots or DOM is strong evidence.
 3. Screenshots go in `docs/Feature_Planning/<slug>/shots/checkpoint-<id>/`.
-4. Append `**Result (<date>, HEAD <sha>) — PASS|FAIL**` and a line per check
-   to the checkpoint's section of `CONTEXT.md` (§3). On FAIL, name the regression
-   precisely enough for a `phase-implementer` to fix it without re-deriving it.
+   They are git-ignored; nothing else may be left changed (`git status`).
+4. Reply `**Result (<date>, HEAD <sha>) — PASS|FAIL**` and a line per check; do
+   not write it in `CONTEXT.md`. On FAIL, name the regression precisely enough
+   for a `phase-implementer` to fix it without re-deriving it.
 
 ## Browser tricks
 

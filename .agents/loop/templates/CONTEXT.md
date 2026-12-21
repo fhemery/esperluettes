@@ -170,7 +170,7 @@ before N's acceptance holds; re-ordering is surfaced, not taken silently.
 
 ### 3.2 Visual QA checklist
 
-Filled by VERIFY; written now, while the flows are fresh.
+Written now, while the flows are fresh. VERIFY fills it in its reply, not here.
 
 | Surface | Check | OK? |
 |---------|-------|-----|

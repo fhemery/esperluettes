@@ -32,7 +32,7 @@ should be.
 | `CONTEXT.md` §1 still `_Not written yet._` | REFINE not finished |
 | §1 written, §2 or §3 not | DESIGN+PLAN pending (a rated 1–2 task skips this: the refiner wrote both) |
 | §3 written | BUILD — the phase index (§3.1) says which phase |
-| all phases `DONE`, no shots outside `shots/checkpoint-*/` | VERIFY pending |
+| all phases `DONE`, no filled checklist in §5 | VERIFY pending |
 | VERIFY done, no `README.md` | WRAP pending |
 | folder gone, entry in `## Done` | finished — nothing to continue |
 

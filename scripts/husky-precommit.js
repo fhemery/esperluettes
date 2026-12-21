@@ -52,9 +52,9 @@ function main() {
         }
     }
 
-    // A Takt worktree commits only what its gate station already passed.
+    // Takt commits after each step, before its gates: they run on the commit, and nothing merges without them.
     if (process.cwd().split(path.sep).join('/').includes('/.takt/worktrees/')) {
-        log('Skipping deptrac and tests (Takt worktree: its gate station ran them)');
+        log('Skipping deptrac and tests (Takt worktree: its gates run them on this commit)');
         process.exit(0);
     }
 

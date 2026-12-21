@@ -19,16 +19,15 @@ security or privacy rule.
 The phase is finished when its acceptance criteria hold and `pnpm run gate` is
 green — not before. Report failure plainly rather than reporting a phase done.
 
-## Under Takt
+Two other jobs come to you:
 
-When the prompt starts with `Phase …`, `Task …` or `Chore …`, you are a station
-of Takt ([`.agents/takt.md`](../../.agents/takt.md)): reply as its
-"Station reply" says. Do not commit, and do not touch the phase index or the
-backlog status: Takt commits the phase with your `subject` and marks it.
+- **A chore** has no plan: no `CONTEXT.md`, or one still reading `_Not written
+  yet._`. Its `00-request.md` is the whole brief. Work it as one phase, test
+  first; its acceptance is what the request asks.
+- **A fix**: a check said no, or `main` does not merge. Fix exactly what the
+  reason says and nothing else. In a conflict, keep what both sides meant; in
+  `BACKLOG.md`, keep both entries.
 
-- `Phase <n> of task <slug>`: that phase only, as above. A checkpoint row
-  (`<n>v`): follow `verify-visually`'s checkpoint mode, change no code.
-- `Task <slug>` (the review's findings): with nothing sent back, pass at once
-  and change nothing; sent back, fix exactly what the reason says.
-- `Chore <slug>`: no plan; the request is the whole brief. Work it as one
-  phase, test first.
+Told not to commit or change a status, leave out those steps of the skill's
+"Finish" (the phase index included), and give the commit message in your reply,
+written as the `commit` skill says.

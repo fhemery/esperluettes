@@ -1,135 +1,86 @@
 {
-  "$schema": "https://raw.githubusercontent.com/fhemery/takt/main/docs/factory.schema.json",
+  "format": 2,
   "project": "esperluettes",
-  "engine": { "min": "0.17.0" },
-  "note": "How Takt builds Esperluettes: .agents/takt.md. Two lines, chores first; the adapter is scripts/takt/backlog.js over docs/Feature_Planning/.",
-  "items": {
-    "task": {},
-    "phase": { "parent": "task" },
-    "chore": {}
+  "calls": {
+    "unit": ["pnpm", "--silent", "backlog", "unit"],
+    "close": ["pnpm", "--silent", "backlog", "close"],
+    "file": ["pnpm", "--silent", "backlog", "file"]
   },
-  "adapter": {
-    "queue": ["pnpm", "--silent", "backlog", "queue", "--type", "{type}", "--state", "{state}"],
-    "checkpoints": ["pnpm", "--silent", "backlog", "checkpoints"],
-    "mark": ["pnpm", "--silent", "backlog", "mark"],
-    "brief": ["pnpm", "--silent", "backlog", "brief"],
-    "model": ["pnpm", "--silent", "backlog", "model"]
-  },
-  "workspace": { "prepare": [["node", "scripts/takt/workspace.js", "prepare"]] },
-  "commits": {
-    "mark": "chore(backlog): {id-lower} {out}",
-    "done": "chore(backlog): {id-lower} done",
-    "bug": "fix: {title}",
-    "checkpoint": "feat: {title}",
-    "park": "chore(takt): {id-lower} work left at the park"
-  },
-  "foreman": { "maxCriticity": 5, "maxPerDay": 20 },
+  "ready": [{ "id": "form", "run": ["pnpm", "--silent", "backlog", "ready-check"] }],
+  "prepare": [["node", "scripts/takt/workspace.js", "prepare"]],
+  "clean": [["node", "scripts/takt/workspace.js", "teardown"]],
+  "fixer": { "agent": "phase-implementer" },
+  "commits": { "task": "feat: {id-lower} {title}", "close": "chore(backlog): {id-lower} {state}" },
   "departments": [
     {
       "id": "build",
-      "in": "ready",
-      "out": "built",
-      "per": "phase",
-      "maxReturns": 2,
-      "wip": 1,
-      "note": "Per phase of CONTEXT.md §3: implement, gate, verify. A fail returns the phase to build; a third return parks it.",
-      "stations": [
-        { "id": "build", "worker": "agent", "agent": "phase-implementer", "maxTurns": 150 },
-        { "id": "gate", "gate": "script", "run": ["pnpm", "run", "gate", "--quick"], "failTo": "build" },
-        { "id": "verify", "worker": "agent", "agent": "verifier", "failTo": "build" }
+      "steps": [
+        { "id": "build", "on": "task", "agent": "phase-implementer" },
+        { "id": "gate", "on": "checkpoint", "gate": true, "run": ["pnpm", "run", "gate", "--quick"] },
+        { "id": "verify", "on": "checkpoint", "gate": true, "agent": "verifier" },
+        {
+          "id": "look",
+          "on": "checkpoint",
+          "gate": true,
+          "agent": "visual-verifier",
+          "mission": "Checkpoint mode, for the `v` row of the phase index that follows these phases: compare the screens that use the shared code before and after these phases.",
+          "when": ["node", "scripts/takt/backlog.js", "visual-checkpoint"]
+        }
+      ]
+    },
+    {
+      "id": "finish",
+      "steps": [
+        { "id": "assets", "on": "unit", "gate": true, "run": ["pnpm", "run", "build"] },
+        { "id": "e2e", "on": "unit", "gate": true, "run": ["pnpm", "run", "e2e"] },
+        { "id": "gate-all", "on": "unit", "gate": true, "run": ["pnpm", "run", "gate", "--all"] },
+        {
+          "id": "wrap",
+          "on": "unit",
+          "agent": "task-wrapper",
+          "mission": "Every phase is built and checked, whatever the index says. This is a chore: write the light record and archive, without asking. Do not squash."
+        }
       ]
     },
     {
       "id": "review",
-      "in": "built",
-      "out": "approved",
-      "maxReturns": 3,
-      "wip": 1,
-      "note": "Once per task. A red check, a failed visual check or the manager's fail returns to findings.",
-      "stations": [
-        { "id": "findings", "worker": "agent", "agent": "phase-implementer", "maxTurns": 150, "note": "Passes at once on a first try: nothing was sent back." },
-        { "id": "visual", "worker": "agent", "agent": "visual-verifier", "maxTurns": 120, "failTo": "findings" },
-        { "id": "assets", "gate": "script", "run": ["pnpm", "run", "build"], "failTo": "findings" },
-        { "id": "e2e", "gate": "script", "run": ["pnpm", "run", "e2e"], "failTo": "findings" },
-        { "id": "gate-all", "gate": "script", "run": ["pnpm", "run", "gate", "--all"], "failTo": "findings" },
-        { "id": "try-out", "gate": "human", "failTo": "findings", "note": "The manager tries the task: takt answer pass, or fail with the feedback." },
-        { "id": "wrap", "worker": "agent", "agent": "task-wrapper" },
-        { "id": "docs", "gate": "script", "run": ["pnpm", "run", "gate", "--quick"], "failTo": "wrap" }
-      ]
-    },
-    {
-      "id": "fix",
-      "in": "ready",
-      "out": "built",
-      "maxReturns": 2,
-      "wip": 1,
-      "note": "A chore is worked as one piece from its request: build, gate, verify, then the e2e suite and the full gate.",
-      "stations": [
-        { "id": "fix", "worker": "agent", "agent": "phase-implementer", "maxTurns": 150 },
-        { "id": "gate", "gate": "script", "run": ["pnpm", "run", "gate", "--quick"], "failTo": "fix" },
-        { "id": "verify", "worker": "agent", "agent": "verifier", "failTo": "fix" },
-        { "id": "assets", "gate": "script", "run": ["pnpm", "run", "build"], "failTo": "fix" },
-        { "id": "e2e", "gate": "script", "run": ["pnpm", "run", "e2e"], "failTo": "fix" },
-        { "id": "gate-all", "gate": "script", "run": ["pnpm", "run", "gate", "--all"], "failTo": "fix" }
-      ]
-    },
-    {
-      "id": "close",
-      "in": "built",
-      "out": "approved",
-      "wip": 1,
-      "note": "A chore's light WRAP: its record and its backlog line. No human gate: the manager sees it on main.",
-      "stations": [
-        { "id": "wrap", "worker": "agent", "agent": "task-wrapper" },
-        { "id": "docs", "gate": "script", "run": ["pnpm", "run", "gate", "--quick"], "failTo": "wrap" }
-      ]
-    },
-    {
-      "id": "release",
-      "in": "approved",
-      "out": "done",
-      "wip": 1,
-      "note": "Shared by both lines, one at a time: a PR per unit, merged once its checks pass; then the worktree's Sail stack goes.",
-      "stations": [
+      "rounds": 3,
+      "steps": [
         {
-          "id": "merge",
-          "worker": "script",
-          "merge": true,
-          "run": ["node", "scripts/takt/merge.js", "merge"],
-          "revert": ["node", "scripts/takt/merge.js", "revert"]
+          "id": "specs",
+          "on": "unit",
+          "agent": "visual-verifier",
+          "mission": "Write the browser specs of this task. Do not judge it."
         },
-        { "id": "teardown", "worker": "script", "run": ["node", "scripts/takt/workspace.js", "teardown"] }
+        { "id": "assets", "on": "unit", "gate": true, "run": ["pnpm", "run", "build"] },
+        { "id": "e2e", "on": "unit", "gate": true, "run": ["pnpm", "run", "e2e"] },
+        {
+          "id": "visual",
+          "on": "unit",
+          "gate": true,
+          "agent": "visual-verifier",
+          "mission": "Look at the screens of the checklist and judge them. Put the checklist, filled, in the reply."
+        },
+        { "id": "gate-all", "on": "unit", "gate": true, "run": ["pnpm", "run", "gate", "--all"] },
+        { "id": "try-out", "on": "unit", "gate": true, "human": "Try the task. Pass it, or say what is wrong." },
+        {
+          "id": "wrap",
+          "on": "unit",
+          "agent": "task-wrapper",
+          "mission": "Every phase is built and checked, whatever the index says; the filled checklist is in the earlier replies. Write the record and archive, without asking. Do not squash."
+        }
       ]
-    },
-    {
-      "id": "triage",
-      "in": "parked",
-      "out": "an answer or a question for the manager",
-      "wip": 1,
-      "stations": [{ "id": "triage", "worker": "agent", "agent": "triage", "maxTurns": 50 }]
-    },
-    {
-      "id": "improve",
-      "in": "merged or parked",
-      "out": "proposals",
-      "wip": 1,
-      "stations": [{ "id": "improve", "worker": "agent", "agent": "improver" }]
     }
   ],
+  "merge": {
+    "by": "pull-request",
+    "checks": true,
+    "approval": false,
+    "gates": [{ "id": "gate-all", "run": ["pnpm", "run", "gate", "--all"] }],
+    "check": "none"
+  },
   "lines": [
-    {
-      "id": "chores",
-      "unit": "chore",
-      "ready": [{ "id": "ready", "worker": "script", "run": ["pnpm", "--silent", "backlog", "ready-check"] }],
-      "departments": ["fix", "close", "release"],
-      "after": { "merged": ["improve"], "parked": ["triage", "improve"] }
-    },
-    {
-      "id": "features",
-      "unit": "task",
-      "ready": [{ "id": "ready", "worker": "script", "run": ["pnpm", "--silent", "backlog", "ready-check"] }],
-      "departments": ["build", "review", "release"],
-      "after": { "merged": ["improve"], "parked": ["triage", "improve"] }
-    }
+    { "id": "chores", "takes": ["chore"], "departments": ["build", "finish"] },
+    { "id": "features", "takes": ["task"], "departments": ["build", "review"] }
   ]
 }

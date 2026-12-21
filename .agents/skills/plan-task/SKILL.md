@@ -1,6 +1,6 @@
 ---
 name: plan-task
-description: Refine, design and plan one backlog task interactively, then hand it to Takt. Use when the user says "/plan-task <slug>", or asks to prepare a task for the factory. Runs REFINE and DESIGN+PLAN as the loop does, commits the task folder on main, and makes the entry ready with `takt ready`.
+description: Refine, design and plan one backlog task interactively, then hand it to Takt. Use when the user says "/plan-task <slug>", or asks to prepare a task for the factory. Runs REFINE and DESIGN+PLAN as the loop does, commits the task folder on main with the entry `READY`, and hands it over with `takt submit`.
 ---
 
 # Plan a task for the line
@@ -16,8 +16,8 @@ the plan in this thread.
 The user names the task: `/plan-task <slug>`. Without one, list the `TODO`
 entries of [`BACKLOG.md`](../../../docs/Feature_Planning/BACKLOG.md) and ask
 which. Refuse an entry that is not `TODO`, `WIP:REFINE`, `WIP:DESIGN` or
-`WIP:PLAN` (it is ready or on the line already), and an `auto` one: a chore
-goes to the line from its request (`/add-task` made it ready).
+`WIP:PLAN` (`READY` means Takt has it already), and an `auto` one: a chore
+goes to the line from its request (`/add-task` submitted it).
 
 ## 2. Set up, on `main`
 
@@ -50,16 +50,19 @@ section.
 
 ## 5. Hand to the line
 
-1. `pnpm --silent backlog ready-check <slug>` must print nothing. Fix what it
-   names, through the owning agent.
-2. Commit the folder and the backlog line on `main`:
+1. `pnpm --silent backlog ready-check <slug>`: fix what it names, through the
+   owning agent. At this point only "changes not committed" may remain.
+2. Set the entry to `READY`: handed over, so `/next-task` no longer takes it.
+3. Commit the folder and the backlog line on `main`:
    `git add docs/Feature_Planning/<slug>/ docs/Feature_Planning/BACKLOG.md`,
    then `git commit -m "docs(planning): plan <slug>"` (the `commit` skill).
-   Commit split slices' folders too.
-3. `takt ready <slug>`. It runs the same check, sets `READY` and commits it.
-   Refused `engine-down`: say that `takt start` must run, and leave the task
-   planned; `takt ready <slug>` makes it ready later.
-4. Report: the phase count, the model of each risky phase, where it stands in
-   `takt queue`.
+   Commit split slices' folders too. The ready check must now print nothing.
+4. `takt submit <slug>`. If it refuses, give the user its reason. The entry
+   stays `READY`, and the same command hands it over later.
+5. Report: the phase count, the model of each risky phase, and whether Takt took
+   it. `pnpm --silent backlog unit <slug>` shows what it was given.
 
-Never push: the task's PR carries these commits to `origin`.
+A plan changed after that is committed, then submitted again the same way; the
+phases already built stay built.
+
+Never push, even to get past a refusal: pushing `main` is the user's call.

@@ -110,7 +110,7 @@ before later phases build on top. It changes no code, and it is run by the
   consumers to look at (pages, roles) and the e2e specs to run. It has no
   Deliverables or Tests.
 - Output: screenshots under `shots/checkpoint-<id>/`, and a
-  `**Result (<date>, HEAD <sha>) — PASS|FAIL**` block appended to its section.
+  `**Result (<date>, HEAD <sha>) — PASS|FAIL**` block in the verifier's reply.
 - A FAIL sends a `phase-implementer` back to fix the preceding phase; the
   checkpoint then runs again.
 

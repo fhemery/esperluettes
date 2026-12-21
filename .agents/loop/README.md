@@ -16,7 +16,7 @@ backlog and the task folders.
 |---------|----------|
 | `/next-task` | first entry with status `TODO` in [`BACKLOG.md`](../../docs/Feature_Planning/BACKLOG.md) → start it at REFINE |
 | `/continue-task` | first entry with status `WIP:*` → resume at that step (ask if several are WIP) |
-| `/add-task` | append a new entry, write `00-request.md`, stop (an `auto` entry is made ready for Takt) |
+| `/add-task` | append a new entry, write `00-request.md`, stop (an `auto` entry is submitted to Takt) |
 | `/plan-task <folder>` | REFINE and DESIGN+PLAN, then hand the task to Takt, which runs BUILD, VERIFY and WRAP: [`../takt.md`](../takt.md) |
 
 ## The six steps
@@ -26,7 +26,7 @@ backlog and the task folders.
 | REFINE | `refine-feature` | subagent `feature-refiner` — asks the user only about blocking points; rates complexity /5 | `CONTEXT.md` §1 |
 | DESIGN+PLAN | `design-and-plan` (→ `design-architecture`, `plan-phases`) | one subagent `architect-planner` — asks only about blocking tradeoffs; splits a 5/5 task | `CONTEXT.md` §2, §3 |
 | BUILD | `implement-phase` | one subagent **per phase**; a checkpoint row (`2v`) runs `verify-visually` instead | code + tests, green gate |
-| VERIFY | `verify-visually` | subagent (uses `run-app`) | `shots/`, filled QA checklist |
+| VERIFY | `verify-visually` | subagent (uses `run-app`): writes the specs, then looks and judges | e2e specs, `shots/`, the filled QA checklist in its reply |
 | WRAP | `wrap-task` | subagent — opens with a retro | `README.md`, backlog updates, `loop-improvements/` findings |
 
 The step names stay six because they are what the backlog status and the

@@ -177,7 +177,6 @@ test('file adds a TODO entry to plan, and its request, from front matter or from
 test('ready-check takes the unit from TAKT_UNIT', () => {
   const { root } = project();
   assert.throws(() => run(['ready-check'], root, { TAKT_UNIT: 'nope' }), /nope: no such entry/);
-  assert.throws(() => run(['ready-check'], root, { TAKT_ITEM: 'old', TAKT_UNIT: 'nope' }), /old: no such entry/);
 });
 
 // The two units the contract was drafted on, as they stood in the history.

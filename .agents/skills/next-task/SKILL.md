@@ -78,7 +78,7 @@ most expensive rule to break.
 | REFINE | spawn the `feature-refiner` agent (asks the user only if a point is blocking). It rates the task's complexity /5; on **1–2 it also writes the design and plan itself**, so skip the next row |
 | DESIGN+PLAN | spawn the `architect-planner` agent (complexity 3–5; asks the user only about a blocking tradeoff; on **5** it splits the task and files the remaining slices in the backlog) |
 | BUILD | spawn one `phase-implementer` agent **per phase** of the plan (`CONTEXT.md` §3); a checkpoint row (`2v`) goes to `visual-verifier` instead — see below |
-| VERIFY | spawn the `visual-verifier` agent |
+| VERIFY | spawn the `visual-verifier` agent, for its two jobs at once (write the specs, then look and judge). Its checklist comes in its reply: write it, with the verdict, into `CONTEXT.md` §5 — WRAP reads it there |
 | WRAP | spawn the `task-wrapper` agent |
 
 Never run any step in this thread, **including the small ones**. Measured on
@@ -119,8 +119,8 @@ exhaustion is not that case — pick another available model and keep spawning.
 **Checkpoint rows.** A phase-index row whose id ends in `v` (see `plan-phases`)
 changes no code. Spawn `visual-verifier` on that checkpoint's section only; it
 builds assets, checks the listed existing consumers, writes
-`shots/checkpoint-<id>/` and appends a PASS/FAIL result. PASS → mark the row
-`DONE` and keep chaining. FAIL → spawn a `phase-implementer` to fix the
+`shots/checkpoint-<id>/` and replies with a PASS/FAIL result, which you write
+into `CONTEXT.md` §5. PASS → mark the row `DONE` and keep chaining. FAIL → spawn a `phase-implementer` to fix the
 preceding phase from the checkpoint's findings, then run the checkpoint again —
 no user stop, in either mode. A second FAIL for the same reason is a §5 stop.
 
