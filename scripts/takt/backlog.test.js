@@ -74,4 +74,6 @@ test('the ready check names what /plan-task has not written, and what is not com
   fs.writeFileSync(path.join(root, PLANNING, 'dark-theme-role-based/00-request.md'), 'changed');
   assert.match(readyFaults(root, 'dark-theme-role-based').join('\n'), /not committed/);
   assert.match(readyFaults(root, 'calendar-notifications').join('\n'), /no docs\/Feature_Planning\/calendar-notifications\/00-request.md/);
+  fs.writeFileSync(path.join(root, PLANNING, 'fanart-report-prod-reason/CONTEXT.md'), PLANNED.replace('### Phase 2 — ', '### Step 2 — '));
+  assert.match(readyFaults(root, 'fanart-report-prod-reason')[0], /phase 2 has no "### Phase 2" section/);
 });

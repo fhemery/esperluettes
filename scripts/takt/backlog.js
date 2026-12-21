@@ -85,7 +85,7 @@ function archiveEntry(root, backlog, entry) {
 const contextPath = (slug) => `${PLANNING}/${slug}/CONTEXT.md`;
 
 /** The rows of §3.1's phase index. */
-export function parsePhases(context) {
+function parsePhases(context) {
   const start = context.indexOf('### 3.1 Phase index');
   if (start === -1) return [];
   const rows = [];
@@ -107,18 +107,11 @@ export function parsePhases(context) {
 
 const livePhases = (root, slug) => parsePhases(read(root, contextPath(slug))).filter((p) => p.status !== 'CANCELLED');
 
-/** The text of `### Phase <n> — …` up to the next heading of level 2 or 3. */
-export function phaseSection(context, id) {
-  const lines = context.split('\n');
-  const head = lines.findIndex((l) => new RegExp(`^#{2,3} Phase ${id}(?![\\dv])`).test(l));
-  if (head === -1) return '';
-  let end = head + 1;
-  while (end < lines.length && !/^#{2,3} /.test(lines[end])) end++;
-  return lines.slice(head, end).join('\n').trim();
-}
+/** Whether a phase has its `### Phase <n> — …` section. */
+const hasSection = (context, id) => new RegExp(`^#{2,3} Phase ${id}(?![\\dv])`, 'm').test(context);
 
 /** The body of one `## N.` section. */
-export function section(context, n) {
+function section(context, n) {
   const m = context.match(new RegExp(`^## ${n}\\. .*$([\\s\\S]*?)(?=^## \\d+\\. |(?![\\s\\S]))`, 'm'));
   return m ? m[0].trim() : '';
 }
@@ -248,7 +241,7 @@ export function readyFaults(root, slug) {
       const phases = parsePhases(context);
       if (!phases.length) faults.push(`${slug}: §3.1 has no phase row`);
       for (const p of phases) {
-        if (!p.id.endsWith('v') && !phaseSection(context, p.id)) faults.push(`${slug}: phase ${p.id} has no "### Phase ${p.id}" section`);
+        if (!p.id.endsWith('v') && !hasSection(context, p.id)) faults.push(`${slug}: phase ${p.id} has no "### Phase ${p.id}" section`);
       }
     }
   }
