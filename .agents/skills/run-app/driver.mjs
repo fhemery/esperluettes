@@ -10,16 +10,17 @@
  *
  * Credentials come from the environment, never from this repo:
  *   APP_USER / APP_PASSWORD   (or --as <email>, with APP_PASSWORD set)
- *   APP_BASE_URL              defaults to http://localhost
+ *   APP_BASE_URL              defaults to APP_URL of this checkout's .env
  */
 import { chromium } from 'playwright';
 import { pathToFileURL } from 'node:url';
 import { mkdirSync } from 'node:fs';
 import path from 'node:path';
+import { baseUrl } from './base-url.mjs';
 
 const HERE = path.dirname(new URL(import.meta.url).pathname);
 const SHOTS = process.env.APP_SHOTS || path.join(HERE, 'shots');
-export const BASE = (process.env.APP_BASE_URL || 'http://localhost').replace(/\/$/, '');
+export const BASE = baseUrl();
 
 // ---------------------------------------------------------------- helpers
 

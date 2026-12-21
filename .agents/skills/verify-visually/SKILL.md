@@ -89,11 +89,14 @@ not clean up.
 assertion. The SQLite database survives the run; only the server stops. Serve it
 again and point the `run-app` driver at it, as any seeded `<role>@e2e.test`
 account (password `password`, see `E2eAccountsSeeder`). Their first login goes
-through the CGU page, like in the suite.
+through the CGU page, like in the suite. The host port is `E2E_PORT` of `.env`,
+8080 without one: a second worktree has its own, and `:8080` there is the app
+of another branch.
 
 ```bash
+E2E_PORT=$(grep -oP '^E2E_PORT=\K\d+' .env || echo 8080)
 ./vendor/bin/sail artisan serve --env=e2e --host=0.0.0.0 --port=8080 &
-APP_BASE_URL=http://localhost:8080 APP_USER=author@e2e.test APP_PASSWORD=password \
+APP_BASE_URL=http://localhost:$E2E_PORT APP_USER=author@e2e.test APP_PASSWORD=password \
   pnpm run browser:drive --goto /dashboard --shot check.png
 ./vendor/bin/sail exec -T laravel.test pkill -f 'artisan serve --env=e2e'
 ```
