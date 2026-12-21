@@ -54,7 +54,6 @@ function parseArgs(argv) {
   return { name: rest[0], offset };
 }
 
-
 function main() {
   const { name, offset: explicitOffset } = parseArgs(process.argv.slice(2));
 

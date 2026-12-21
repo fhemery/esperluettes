@@ -49,10 +49,10 @@ const free = (port) =>
     socket.once('error', (error) => resolve(error.code === 'ECONNREFUSED'));
   });
 
-export async function freeOffset(isFree = free) {
+async function freeOffset() {
   for (let offset = FIRST_OFFSET; offset <= LAST_OFFSET; offset++) {
     const ports = Object.values(PORTS).map((p) => p + offset);
-    if ((await Promise.all(ports.map(isFree))).every(Boolean)) return offset;
+    if ((await Promise.all(ports.map(free))).every(Boolean)) return offset;
   }
   throw new Error(`no free port offset from ${FIRST_OFFSET} to ${LAST_OFFSET}`);
 }

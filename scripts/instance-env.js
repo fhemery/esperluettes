@@ -16,7 +16,7 @@ export const PORTS = {
  * Rewrite a KEY=value line, or append it when the key is absent.
  * .env is line-oriented and hand-maintained; a regex keeps comments and order.
  */
-export function setEnv(text, key, value) {
+function setEnv(text, key, value) {
   const line = `${key}=${value}`;
   const re = new RegExp(`^${key}=.*$`, 'm');
   return re.test(text) ? text.replace(re, line) : `${text.replace(/\n*$/, '')}\n${line}\n`;
