@@ -89,7 +89,9 @@ function main() {
   if (!fs.existsSync(CONTEXT_TEMPLATE)) fail(`${CONTEXT_TEMPLATE} not found.`);
 
   fs.mkdirSync(taskDir, { recursive: true });
-  fs.copyFileSync(CONTEXT_TEMPLATE, path.join(taskDir, 'CONTEXT.md'));
+  // The template's own relative links do not resolve from the task folder.
+  const context = fs.readFileSync(CONTEXT_TEMPLATE, 'utf8').replaceAll('](../references/', '](../../../.agents/loop/references/');
+  fs.writeFileSync(path.join(taskDir, 'CONTEXT.md'), context);
 
   const hint = args.complexity ? ` · complexity:${args.complexity}` : '';
   const line = `- **${title}** · \`${slug}/\` · ${mode}${hint} · TODO`;

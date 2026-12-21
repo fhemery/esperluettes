@@ -46,6 +46,21 @@ A phase's status is its row's last cell: `TODO`, `WIP`, `BUILT`, `DONE`,
 `CANCELLED`. The model is chosen from the entry's `complexity:N`: haiku at
 1–2, sonnet at 3–4, opus at 5; a phase marked **risky** gets opus.
 
+### The calls of the next contract
+
+Takt's next engine asks for less, and `scripts/takt/backlog.js` already answers
+it; nothing in `factory.json` calls these yet.
+
+- `unit <slug>`: the whole unit as one document. A risky phase asks for opus
+  and a checkpoint; a `2v` row is no task, it puts a checkpoint on the phase
+  before it.
+- `visual-checkpoint`: exit 0 when a `v` row follows one of `TAKT_TASKS`, 1
+  when none does, 2 when it cannot tell.
+- `close <slug> done|cancelled`: writes the backlog, commits nothing. `done`
+  changes nothing once WRAP has archived the entry.
+- `file <path>`: a bug or an improvement becomes a `TODO` entry with its
+  `00-request.md`, always `interactive`; prints its slug, commits nothing.
+
 ## Two lines, chores first
 
 | Line | Unit | Departments |

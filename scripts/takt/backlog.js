@@ -9,12 +9,16 @@
   Units: a backlog entry. `interactive` entries are Takt `task`s, worked phase
   by phase (the rows of CONTEXT.md §3.1); `auto` entries are `chore`s, worked
   as one piece from 00-request.md.
+
+  `unit`, `visual-checkpoint`, `close` and `file` are the calls of Takt's next
+  contract; `queue`, `checkpoints`, `mark`, `brief` and `model` serve the Takt
+  that runs today.
 */
 
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
-import { pathToFileURL } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 export const PLANNING = 'docs/Feature_Planning';
 export const BACKLOG = `${PLANNING}/BACKLOG.md`;
@@ -71,7 +75,9 @@ function entryOf(root, slug) {
 }
 
 function writeStatus(root, backlog, entry, status) {
-  backlog.lines[entry.index] = backlog.lines[entry.index].replace(/ · [^·]*$/, ` · ${status}${entry.tail}`);
+  const line = backlog.lines[entry.index];
+  const kept = line.slice(0, line.length - `${entry.status}${entry.tail}`.length); // the note may hold a " · "
+  backlog.lines[entry.index] = `${kept}${status}${entry.tail}`;
   fs.writeFileSync(path.join(root, BACKLOG), backlog.lines.join('\n'));
 }
 
@@ -277,6 +283,112 @@ function archiveEntry(root, backlog, entry) {
   fs.writeFileSync(path.join(root, BACKLOG), lines.join('\n'));
 }
 
+// ---------------------------------------------------------------- the contract's calls
+
+const BY_HAND = 'No spec and no plan: work it as one phase, test first.';
+
+// The phase-implementer's own model is sonnet: only another one is named.
+const otherModel = (name) => (name && name !== 'sonnet' ? { model: name } : {});
+
+// commitlint refuses a header over 100 characters, and Takt's fallback message
+// for a task is `feat: <id> <title>` (factory.json).
+function taskTitle(id, title) {
+  const room = 100 - `feat: ${id} `.length;
+  const whole = title.replace(/\.+$/, '');
+  return whole.length <= room ? whole : `${whole.slice(0, room - 1).replace(/\s+\S*$/, '')}…`;
+}
+
+const livePhases = (root, slug) => parsePhases(read(root, contextPath(slug))).filter((p) => p.status !== 'CANCELLED');
+
+/** The unit Takt builds: what `takt submit <slug>` asks for. */
+export function unit(root, slug) {
+  const { entry } = entryOf(root, slug);
+  if (!entry) throw new Error(archived(root, slug) ? `${slug}: already done.` : `${slug}: no such entry in ${BACKLOG}.`);
+  const chore = entry.type === 'chore';
+  const files = [`${PLANNING}/${slug}/00-request.md`, ...(chore ? [] : [contextPath(slug)])];
+  for (const f of files) if (!exists(root, f)) throw new Error(`${slug}: no ${f}.`);
+  const model = BY_COMPLEXITY[entry.complexity];
+  const head = { format: 1, id: slug, type: entry.type, title: entry.title, read: files };
+  if (chore) {
+    return { ...head, facts: { how: BY_HAND }, tasks: [{ id: slug, title: taskTitle(slug, entry.title), ...otherModel(model) }] };
+  }
+
+  const tasks = [];
+  for (const phase of livePhases(root, slug)) {
+    if (phase.id.endsWith('v')) {
+      // A checkpoint row is no task: the phase before it is where the work is checked.
+      if (tasks.length) tasks.at(-1).checkpoint = true;
+      continue;
+    }
+    if (!phase.name) throw new Error(`${slug}: phase ${phase.id} has no name in ${contextPath(slug)} (run /plan-task ${slug}).`);
+    const id = `phase-${phase.id}`;
+    tasks.push({
+      id,
+      title: taskTitle(id, phase.name),
+      ...otherModel(phase.risky ? 'opus' : model),
+      ...(phase.risky ? { checkpoint: true } : {}),
+    });
+  }
+  if (!tasks.length) throw new Error(`${slug}: no phase in §3.1 of ${contextPath(slug)} (run /plan-task ${slug}).`);
+  return { ...head, tasks };
+}
+
+/** Whether a checkpoint row (`2v`) follows one of the tasks this step is about. */
+export function visualCheckpoint(root, env) {
+  const { TAKT_UNIT: slug, TAKT_TASKS: ids } = env;
+  if (!slug || !ids?.trim()) throw new Error('visual-checkpoint: TAKT_UNIT and TAKT_TASKS must be set.');
+  const { entry } = entryOf(root, slug);
+  if (!entry) throw new Error(`${slug}: no such entry in ${BACKLOG}.`);
+  if (entry.type === 'chore') return false;
+  const phases = livePhases(root, slug);
+  return ids.trim().split(/\s+/).map((id) => {
+    const at = phases.findIndex((p) => `phase-${p.id}` === id);
+    if (at === -1) throw new Error(`${slug}: no ${id} in the phase index.`);
+    return phases[at + 1]?.id.endsWith('v') ?? false;
+  }).some(Boolean);
+}
+
+/** `done` or `cancelled`, written in the backlog and left for Takt to commit. */
+export function close(root, slug, state) {
+  if (!['done', 'cancelled'].includes(state)) throw new Error(`close: "${state}" is not done or cancelled.`);
+  const { backlog, entry } = entryOf(root, slug);
+  if (entry) return state === 'done' ? archiveEntry(root, backlog, entry) : writeStatus(root, backlog, entry, 'CANCELLED');
+  // WRAP archived it, or an earlier close did.
+  const done = archived(root, slug) || backlog.lines.some((l, i) => i > backlog.doneIdx && l.startsWith(`- \`${slug}\` · `));
+  if (!done) throw new Error(`${slug}: no such entry in ${BACKLOG}.`);
+  if (state === 'cancelled') throw new Error(`${slug}: already done.`);
+}
+
+/**
+ * Adds the bug or improvement of a markdown file (`title:` in its front matter,
+ * or a `# ` heading) as a TODO entry and its 00-request.md; its slug. Always
+ * `interactive`: an agent's finding is planned with the manager before it is built.
+ */
+export function file(root, from, env = {}) {
+  if (!from) throw new Error('file: the path of the file is missing.');
+  const text = fs.readFileSync(path.resolve(root, from), 'utf8').replace(/\r\n/g, '\n');
+  const front = text.match(/^---\n([\s\S]*?)\n---\n/);
+  const heading = text.match(/^# (.+)$/m);
+  const named = front?.[1].match(/^title:\s*(.+)$/m)?.[1].trim().replace(/^(["'])(.*)\1$/, '$2').replace(/\\"/g, '"');
+  const title = (named ?? heading?.[1] ?? '').replace(/\*\*/g, '').replace(/\s+/g, ' ').trim();
+  const base = title.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0, 50).replace(/^-|-$/g, '');
+  if (!base) throw new Error(`file: no title in ${from}.`);
+
+  const { backlog } = entryOf(root, base);
+  const taken = (slug) => exists(root, `${PLANNING}/${slug}`) || archived(root, slug) || backlog.lines.some((l) => l.includes(`\`${slug}/\``) || l.startsWith(`- \`${slug}\``));
+  let slug = base;
+  for (let n = 2; taken(slug); n++) slug = `${base}-${n}`;
+
+  const addTask = fileURLToPath(new URL('../add-task.js', import.meta.url));
+  execFileSync(process.execPath, [addTask, `--slug=${slug}`, `--title=${title}`, '--mode=interactive'], { cwd: root, stdio: ['ignore', 'pipe', 'pipe'] });
+  // A relative link would not resolve from the task folder, and the gate's docs step refuses that.
+  const body = (front ? text.slice(front[0].length) : text.replace(heading[0], '')).trim()
+    .replace(/\[([^\]]*)\]\((?!https?:|#)([^)\s]+)\)/g, '$1 (`$2`)');
+  const origin = env.TAKT_UNIT ? `*Filed while working on \`${env.TAKT_UNIT}\`.*\n\n` : '';
+  fs.writeFileSync(path.join(root, PLANNING, slug, '00-request.md'), `# ${title} — request\n\n${origin}${body}\n`);
+  return slug;
+}
+
 // ---------------------------------------------------------------- ready check
 
 /** The faults that keep an entry off the line, one line each; none when it may be made ready. */
@@ -332,21 +444,31 @@ export function run(args, root, env = process.env) {
       mark(root, rest[0], rest[1]);
       return undefined;
     case 'ready-check': {
-      const faults = readyFaults(root, rest[0] ?? env.TAKT_ITEM);
+      const faults = readyFaults(root, rest[0] ?? env.TAKT_ITEM ?? env.TAKT_UNIT);
       if (faults.length) throw new Error(faults.join('\n'));
       return undefined;
     }
+    case 'unit':
+      return unit(root, rest[0]);
+    case 'close':
+      return close(root, rest[0], rest[1]);
+    case 'file':
+      return file(root, rest[0], env);
     default:
-      throw new Error('pnpm backlog queue --type <task|chore> --state <s> | checkpoints <slug> | brief <slug|slug-phase-N> | model <item> | mark <item> <state> | ready-check [<slug>]');
+      throw new Error('pnpm backlog unit <slug> | close <slug> <done|cancelled> | file <path> | visual-checkpoint | queue --type <task|chore> --state <s> | checkpoints <slug> | brief <slug|slug-phase-N> | model <item> | mark <item> <state> | ready-check [<slug>]');
   }
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  const args = process.argv.slice(2);
+  // A `when` of the definition: 0 runs the step, 1 skips it, so a failure is 2.
+  const isWhen = args[0] === 'visual-checkpoint';
   try {
-    const answer = run(process.argv.slice(2), process.cwd());
-    if (answer) console.log(JSON.stringify(answer));
+    if (isWhen) process.exit(visualCheckpoint(process.cwd(), process.env) ? 0 : 1);
+    const answer = run(args, process.cwd());
+    if (answer) console.log(typeof answer === 'string' ? answer : JSON.stringify(answer));
   } catch (error) {
     console.error(error.message);
-    process.exit(1);
+    process.exit(isWhen ? 2 : 1);
   }
 }

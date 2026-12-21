@@ -11,7 +11,7 @@
         "worktree": "node scripts/worktree.js",
         "add-task": "node scripts/add-task.js",
         "backlog": "node scripts/takt/backlog.js",
-        "test:scripts": "node --test scripts/takt/",
+        "test:scripts": "node --test \"scripts/takt/*.test.js\"",
         "squash-branch": "node scripts/squash-branch.js",
         "package": "node scripts/package.js",
         "prepare": "husky",
