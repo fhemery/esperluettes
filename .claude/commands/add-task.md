@@ -50,9 +50,11 @@ Add a task to `docs/Feature_Planning/BACKLOG.md`. Do **not** start working on it
    2. commit the folder and the backlog line together
       (`git add docs/Feature_Planning/<slug>/ docs/Feature_Planning/BACKLOG.md`,
       `git commit -m "docs(planning): add <slug>"`);
-   3. run `takt submit <slug>`. If it refuses, give the user its reason. The
-      entry stays `READY`, and the same command hands it over later. Never push
-      `main` to get past a refusal: that is the user's call.
+   3. Takt reads the `main` of `origin`: show the user `git log --oneline
+      origin/main..main`, and on their yes, `git push origin main`, never forced.
+      Without it, stop here and say that the entry waits for the push;
+   4. run `takt submit <slug>`. If it refuses, give the user its reason. The
+      entry stays `READY`, and the same command hands it over later.
 
    An `interactive` entry stays `TODO`: `/plan-task <slug>` prepares it.
 6. Report the backlog entry, where it landed, and whether Takt took it.

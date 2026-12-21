@@ -1,6 +1,6 @@
 ---
 name: plan-task
-description: Refine, design and plan one backlog task interactively, then hand it to Takt. Use when the user says "/plan-task <slug>", or asks to prepare a task for the factory. Runs REFINE and DESIGN+PLAN as the loop does, commits the task folder on main with the entry `READY`, and hands it over with `takt submit`.
+description: Refine, design and plan one backlog task interactively, then hand it to Takt. Use when the user says "/plan-task <slug>", or asks to prepare a task for the factory. Runs REFINE and DESIGN+PLAN as the loop does, commits the task folder on main with the entry `READY`, pushes main, and hands the task over with `takt submit`.
 ---
 
 # Plan a task for the line
@@ -23,6 +23,8 @@ goes to the line from its request (`/add-task` submitted it).
 
 - Work in the main checkout, on `main`. `git status --short` must be clean,
   apart from this task's folder; else stop and ask. `git pull --ff-only`.
+- `git log --oneline origin/main..main` must be empty: §5 pushes `main`, and
+  must publish nothing but the plan. Else show the commits and ask.
 - `00-request.md` must exist: if not, ask for the request, as `next-task` §2
   says. `CONTEXT.md` must exist: copy the template if not.
 - Set the backlog status to `WIP:REFINE`.
@@ -57,12 +59,14 @@ section.
    `git add docs/Feature_Planning/<slug>/ docs/Feature_Planning/BACKLOG.md`,
    then `git commit -m "docs(planning): plan <slug>"` (the `commit` skill).
    Commit split slices' folders too. The ready check must now print nothing.
-4. `takt submit <slug>`. If it refuses, give the user its reason. The entry
+4. `git push origin main`: Takt reads the `main` of `origin`. This branch only,
+   and never forced. If it is rejected because `origin` moved, `git pull
+   --rebase origin main` and push once more; on a conflict or a second
+   rejection, stop and give the user the reason.
+5. `takt submit <slug>`. If it refuses, give the user its reason. The entry
    stays `READY`, and the same command hands it over later.
-5. Report: the phase count, the model of each risky phase, and whether Takt took
+6. Report: the phase count, the model of each risky phase, and whether Takt took
    it. `pnpm --silent backlog unit <slug>` shows what it was given.
 
-A plan changed after that is committed, then submitted again the same way; the
-phases already built stay built.
-
-Never push, even to get past a refusal: pushing `main` is the user's call.
+A plan changed after that is committed, pushed and submitted again the same way;
+the phases already built stay built.

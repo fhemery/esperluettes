@@ -16,9 +16,11 @@ contract is `docs/contract.md` in Takt's repository. `/next-task` and
   subagents as the loop, asking only about blocking points.
 
 Both write `READY` in the backlog, in the commit that carries the task folder on
-`main`, then run `takt submit <slug>`. `READY` means Takt has it: `/next-task`
-no longer takes it. The backlog does not follow what Takt does with it after
-that; `takt` shows it.
+`main`, push `main`, then run `takt submit <slug>`: Takt reads the `main` of
+`origin`, never the local one. `/plan-task` pushes by itself, a plain push of
+`main` alone; `/add-task` asks first. `READY` means Takt has it: `/next-task` no
+longer takes it. The backlog does not follow what Takt does with it after that;
+`takt` shows it.
 
 Takt then runs the ready check: `00-request.md` exists; for a task, §1–§3 of
 `CONTEXT.md` are written and every phase row has its section; nothing in the
@@ -26,18 +28,20 @@ folder is uncommitted.
 
 ## The calls
 
-`pnpm --silent backlog <call>` ([`backlog.js`](../scripts/takt/backlog.js))
-reads and writes [`BACKLOG.md`](../docs/Feature_Planning/BACKLOG.md) and the task
-folders. It never commits: Takt does.
+[`backlog.js`](../scripts/takt/backlog.js) (`pnpm --silent backlog <call>` by
+hand) reads and writes [`BACKLOG.md`](../docs/Feature_Planning/BACKLOG.md) and
+the task folders. It never commits: Takt does. A refusal exits 1 with its reason.
+`file` and `close … cancelled` run in a worktree of `main` where nothing is
+installed, so these scripts import no package, and Takt runs them with `node`.
 
 | Call | |
 |------|-|
 | `unit <slug>` | prints the unit |
 | `close <slug> done` | WRAP has archived the entry on the branch, so this changes nothing; an entry it left goes under `## Done` |
 | `close <slug> cancelled` | the entry becomes `CANCELLED` |
-| `file <path>` | a bug or an improvement becomes a `TODO` entry with its `00-request.md`. Always `interactive`: it is planned with the manager before it is built |
+| `file <path>` | a page of Takt (`kind`, `title`, `unit`, then what was seen, where, and what was expected) becomes a `TODO` entry with its `00-request.md`; prints its slug. Always `interactive`: it is planned with the manager before it is built |
 | `ready-check` | the check above |
-| `visual-checkpoint` | exit 0 when a `v` row follows one of `TAKT_TASKS`, 1 when none does (the step is skipped), 2 when it cannot tell |
+| `visual-checkpoint` | exit 0 when a `v` row follows one of `TAKT_TASKS`, 10 when none does (the step is skipped), 1 when it cannot tell (the foreman's) |
 
 What `unit` makes of the backlog:
 
@@ -50,8 +54,9 @@ What `unit` makes of the backlog:
 | a `CANCELLED` row | left out |
 | `complexity:N` | the model: haiku at 1–2, opus at 5; at 3–4 none is named, the agent's own is sonnet |
 
-A long task title is cut so that Takt's fallback message, `feat: <id> <title>`,
-fits commitlint's 100 characters.
+A long title, of the unit or of a task, is cut so that `feat: <id> <title>`, the
+message of a task and of the merge, fits commitlint's 100 characters. The other
+messages of `commits` in `factory.json` hold no title.
 
 ## Two lines, chores first
 
@@ -109,5 +114,5 @@ first:
 - `pnpm run e2e` against the worktree's stack on the shifted port;
 - a gate leaves `git status` clean after `visual-verifier`'s before/after
   comparison;
-- the worktrees are still under `.takt/worktrees/`, which the pre-commit hook
-  relies on.
+- the commit of what `file` wrote: the hooks run there too, in a worktree with no
+  `node_modules/`.

@@ -83,7 +83,6 @@ test('a chore is one task, read from its request alone', () => {
   const { root } = project();
   const chore = unit(root, 'moderation-report-button-accessible-name');
   assert.equal(chore.type, 'chore');
-  assert.equal(chore.title, 'Moderation — give the compact report button an accessible name');
   assert.deepEqual(chore.read, [`${PLANNING}/moderation-report-button-accessible-name/00-request.md`]);
   assert.match(chore.facts.how, /No spec and no plan/);
   assert.equal(chore.tasks.length, 1);
@@ -91,11 +90,13 @@ test('a chore is one task, read from its request alone', () => {
   assert.equal(chore.tasks[0].model, 'haiku');
 });
 
-test("a task's title leaves room for `feat: <id> <title>` in commitlint's 100 characters", () => {
+test("a title, of a unit or a task, leaves room for `feat: <id> <title>` in commitlint's 100 characters", () => {
   const { root } = project();
-  const [{ id, title }] = unit(root, 'moderation-report-button-accessible-name').tasks;
-  assert.ok(`feat: ${id} ${title}`.length <= 100, title);
-  assert.match(title, /^Moderation — give the compact .*…$/);
+  const chore = unit(root, 'moderation-report-button-accessible-name');
+  for (const { id, title } of [chore, ...chore.tasks]) {
+    assert.ok(`feat: ${id} ${title}`.length <= 100, title);
+    assert.match(title, /^Moderation — give the compact .*…$/);
+  }
 });
 
 test('unit refuses, with the reason, what it cannot hand over', () => {
@@ -116,18 +117,18 @@ test('unit prints JSON and nothing else', () => {
   assert.deepEqual([refused.status, refused.stdout], [1, '']);
 });
 
-test('visual-checkpoint: 0 when a `v` row follows the tasks, 1 when none does, 2 when it cannot tell', () => {
+test('visual-checkpoint: 0 when a `v` row follows the tasks, 10 when none does, 1 when it cannot tell', () => {
   const { root } = project();
   const env = (TAKT_UNIT, TAKT_TASKS) => ({ TAKT_UNIT, TAKT_TASKS });
   assert.equal(visualCheckpoint(root, env('news-sound', 'phase-1 phase-2')), true);
   assert.equal(visualCheckpoint(root, env('news-sound', 'phase-4')), false);
   const status = (...args) => cli(root, ['visual-checkpoint'], env(...args)).status;
   assert.equal(status('news-sound', 'phase-1 phase-2'), 0);
-  assert.equal(status('image-credit', 'phase-1'), 1);
-  assert.equal(status('moderation-report-button-accessible-name', 'moderation-report-button-accessible-name'), 1);
-  assert.equal(status('news-sound', 'phase-9'), 2);
-  assert.equal(status('nope', 'phase-1'), 2);
-  assert.equal(cli(root, ['visual-checkpoint']).status, 2);
+  assert.equal(status('image-credit', 'phase-1'), 10);
+  assert.equal(status('moderation-report-button-accessible-name', 'moderation-report-button-accessible-name'), 10);
+  assert.equal(status('news-sound', 'phase-9'), 1);
+  assert.equal(status('nope', 'phase-1'), 1);
+  assert.equal(cli(root, ['visual-checkpoint']).status, 1);
 });
 
 test('close done changes nothing once WRAP archived the entry; else moves it under Done, once', () => {
@@ -152,26 +153,41 @@ test('close cancelled marks the entry, its note kept whole, and refuses a finish
   assert.throws(() => close(root, 'news-sound', 'ready'), /done or cancelled/);
 });
 
-test('file adds a TODO entry to plan, and its request, from front matter or from a heading', () => {
+const page = (title, body, kind = 'bug') => `---\nkind: ${kind}\ntitle: ${title}\nunit: news-sound\n---\n${body}`;
+
+test('file adds the page of Takt as a TODO entry to plan, with its request', () => {
   const { root, write, read } = project();
-  write('found.md', '---\ntitle: "L\'éditeur **perd** le focus"\n---\n## Seen\n\nThe focus is lost.\n\n## Expected\n\nIt stays.\n');
-  const slug = file(root, 'found.md', { TAKT_UNIT: 'news-sound' });
+  write('found.md', page('"L\'éditeur **perd** le focus"', '## Seen\n\nThe focus is lost.\n\n## Where\n\n## Expected\n\nIt stays.\n'));
+  const slug = file(root, 'found.md');
   assert.equal(slug, 'l-editeur-perd-le-focus');
   const entry = parseBacklog(read(BACKLOG)).entries.at(-1);
   assert.deepEqual([entry.slug, entry.title, entry.mode, entry.status], [slug, "L'éditeur perd le focus", 'interactive', 'TODO']);
   const request = read(`${PLANNING}/${slug}/00-request.md`);
-  assert.match(request, /^# L'éditeur perd le focus — request\n\n\*Filed while working on `news-sound`\.\*\n\n## Seen\n\nThe focus is lost\./);
+  assert.match(request, /^# L'éditeur perd le focus — request\n\n\*Bug filed by Takt while working on `news-sound`\.\*\n\n## Seen\n\nThe focus is lost\./);
   assert.ok(fs.existsSync(path.join(root, PLANNING, slug, 'CONTEXT.md')));
 
-  write('again.md', "# L'éditeur perd le focus\n\nSeen twice.\n");
-  assert.equal(file(root, 'again.md', {}), `${slug}-2`);
+  write('again.md', page("L'éditeur perd le focus", '## Seen\n\nTwice.\n', 'improvement'));
+  assert.equal(file(root, 'again.md'), `${slug}-2`);
+  assert.match(read(`${PLANNING}/${slug}-2/00-request.md`), /\*Improvement filed by Takt/);
   // The gate's docs step refuses a relative link that does not resolve.
-  write('links.md', '# Links\n\nIn [the form](app/form.php) and [the docs](https://a.b).\n');
-  file(root, 'links.md', {});
+  write('links.md', page('Links', '## Where\n\nIn [the form](app/form.php) and [the docs](https://a.b).\n'));
+  file(root, 'links.md');
   assert.match(read(`${PLANNING}/links/00-request.md`), /In the form \(`app\/form\.php`\) and \[the docs\]\(https:\/\/a\.b\)\./);
   assert.match(read(`${PLANNING}/links/CONTEXT.md`), /\]\(\.\.\/\.\.\/\.\.\/\.agents\/loop\/references\/cross-cutting-checklist\.md\)/);
-  write('none.md', 'no title here\n');
-  assert.throws(() => file(root, 'none.md', {}), /no title/);
+  write('none.md', page('', '## Seen\n'));
+  assert.throws(() => file(root, 'none.md'), /no title/);
+  write('plain.md', 'no front matter\n');
+  assert.throws(() => file(root, 'plain.md'), /not bug or improvement/);
+});
+
+test('file prints the id alone, in a worktree that has no node_modules', () => {
+  const { root, write, read } = project();
+  for (const f of ['scripts/utils.js', 'scripts/add-task.js', 'scripts/takt/backlog.js']) write(f, fs.readFileSync(path.join(ROOT, f), 'utf8'));
+  write('package.json', '{ "type": "module" }');
+  write('found.md', page('Lost focus', '## Seen\n'));
+  const res = spawnSync(process.execPath, ['scripts/takt/backlog.js', 'file', 'found.md'], { cwd: root, encoding: 'utf8' });
+  assert.deepEqual([res.status, res.stdout], [0, 'lost-focus\n'], res.stderr);
+  assert.match(read(BACKLOG), /`lost-focus\/` · interactive · TODO/);
 });
 
 test('ready-check takes the unit from TAKT_UNIT', () => {

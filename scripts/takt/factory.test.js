@@ -34,15 +34,17 @@ test('one line takes each type `unit` prints, through departments that exist', (
   for (const line of factory.lines) for (const id of line.departments) assert.ok(known.includes(id), id);
 });
 
-test('the messages Takt falls back on pass commitlint', () => {
+test('the messages of Takt pass commitlint', () => {
   const fill = (template, values) => template.replace(/\{([a-z-]+)\}/g, (_, key) => values[key] ?? assert.fail(`{${key}} is unknown`));
   const long = 'moderation-report-button-accessible-name';
   const messages = [
     fill(factory.commits.task, { 'id-lower': 'phase-1', title: 'Server-side charge: count, pre-check, atomic spend' }),
     fill(factory.commits.task, { 'id-lower': 'phase-2', title: 'Per-field notice: Editor `imageNotice` prop + Story form wiring' }),
     fill(factory.commits.task, { 'id-lower': long, title: 'Moderation — give the compact report button an…' }),
-    fill(factory.commits.close, { 'id-lower': long, state: 'done' }),
-    fill(factory.commits.close, { 'id-lower': long, state: 'cancelled' }),
+    fill(factory.commits.merge, { 'unit-lower': long, title: 'Moderation — give the compact report button an…' }),
+    fill(factory.commits.close, { 'unit-lower': long, state: 'done' }),
+    fill(factory.commits.close, { 'unit-lower': long, state: 'cancelled' }),
+    ...['fix', 'update', 'file'].map((kind) => fill(factory.commits[kind], { 'unit-lower': long })),
   ];
   for (const input of messages) {
     const lint = spawnSync(path.join(ROOT, 'node_modules/.bin/commitlint'), [], { cwd: ROOT, input, encoding: 'utf8' });

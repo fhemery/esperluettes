@@ -2,15 +2,22 @@
   "format": 2,
   "project": "esperluettes",
   "calls": {
-    "unit": ["pnpm", "--silent", "backlog", "unit"],
-    "close": ["pnpm", "--silent", "backlog", "close"],
-    "file": ["pnpm", "--silent", "backlog", "file"]
+    "unit": ["node", "scripts/takt/backlog.js", "unit"],
+    "close": ["node", "scripts/takt/backlog.js", "close"],
+    "file": ["node", "scripts/takt/backlog.js", "file"]
   },
-  "ready": [{ "id": "form", "run": ["pnpm", "--silent", "backlog", "ready-check"] }],
+  "ready": [{ "id": "form", "run": ["node", "scripts/takt/backlog.js", "ready-check"] }],
   "prepare": [["node", "scripts/takt/workspace.js", "prepare"]],
   "clean": [["node", "scripts/takt/workspace.js", "teardown"]],
   "fixer": { "agent": "phase-implementer" },
-  "commits": { "task": "feat: {id-lower} {title}", "close": "chore(backlog): {id-lower} {state}" },
+  "commits": {
+    "task": "feat: {id-lower} {title}",
+    "fix": "fix: {unit-lower} corrected after a check",
+    "update": "chore: merge main into {unit-lower}",
+    "merge": "feat: {unit-lower} {title}",
+    "close": "chore(backlog): {unit-lower} {state}",
+    "file": "chore(backlog): file a finding of {unit-lower}"
+  },
   "departments": [
     {
       "id": "build",

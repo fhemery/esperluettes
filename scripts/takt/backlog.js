@@ -7,10 +7,10 @@
   close <slug> done|cancelled     its end, written in the backlog
   file <path>                     a bug or an improvement, added as a TODO entry
   ready-check [<slug>]            what keeps a planned entry off the line
-  visual-checkpoint               0 when a `v` row follows TAKT_TASKS, else 1
+  visual-checkpoint               0 when a `v` row follows TAKT_TASKS, else 10
 
-  Nothing here commits. A refusal exits 1 with its reason on stderr
-  (visual-checkpoint: 2, since 1 skips the step).
+  Nothing here commits. A refusal exits 1 with its reason on stderr. `file` and
+  `close` may run in a bare worktree: node's own modules only.
 
   Units: a backlog entry. `interactive` entries are Takt `task`s, worked phase
   by phase (the rows of CONTEXT.md §3.1); `auto` entries are `chore`s, worked
@@ -123,9 +123,9 @@ const BY_COMPLEXITY = { 1: 'haiku', 2: 'haiku', 3: 'sonnet', 4: 'sonnet', 5: 'op
 // The phase-implementer's own model is sonnet: only another one is named.
 const otherModel = (name) => (name && name !== 'sonnet' ? { model: name } : {});
 
-// commitlint refuses a header over 100 characters, and Takt's fallback message
-// for a task is `feat: <id> <title>` (factory.json).
-function taskTitle(id, title) {
+// commitlint refuses a header over 100 characters, and Takt's messages for a
+// task and for the merge are `feat: <id> <title>` (factory.json).
+function fittingTitle(id, title) {
   const room = 100 - `feat: ${id} `.length;
   const whole = title.replace(/\.+$/, '');
   return whole.length <= room ? whole : `${whole.slice(0, room - 1).replace(/\s+\S*$/, '')}…`;
@@ -139,12 +139,12 @@ export function unit(root, slug) {
   const files = [`${PLANNING}/${slug}/00-request.md`, ...(chore ? [] : [contextPath(slug)])];
   for (const f of files) if (!exists(root, f)) throw new Error(`${slug}: no ${f}.`);
   const model = BY_COMPLEXITY[entry.complexity];
-  const head = { format: 1, id: slug, type: entry.type, title: entry.title, read: files };
+  const head = { format: 1, id: slug, type: entry.type, title: fittingTitle(slug, entry.title), read: files };
   if (chore) {
     return {
       ...head,
       facts: { how: 'No spec and no plan: work it as one phase, test first.' },
-      tasks: [{ id: slug, title: taskTitle(slug, entry.title), ...otherModel(model) }],
+      tasks: [{ id: slug, title: head.title, ...otherModel(model) }],
     };
   }
 
@@ -159,7 +159,7 @@ export function unit(root, slug) {
     const id = `phase-${phase.id}`;
     tasks.push({
       id,
-      title: taskTitle(id, phase.name),
+      title: fittingTitle(id, phase.name),
       ...otherModel(phase.risky ? 'opus' : model),
       ...(phase.risky ? { checkpoint: true } : {}),
     });
@@ -195,17 +195,18 @@ export function close(root, slug, state) {
 }
 
 /**
- * Adds the bug or improvement of a markdown file (`title:` in its front matter,
- * or a `# ` heading) as a TODO entry and its 00-request.md; its slug. Always
- * `interactive`: an agent's finding is planned with the manager before it is built.
+ * Adds a page of Takt (`kind`, `title` and `unit` in its front matter) as a TODO
+ * entry and its 00-request.md; its slug. Always `interactive`: an agent's
+ * finding is planned with the manager before it is built.
  */
-export function file(root, from, env = {}) {
-  if (!from) throw new Error('file: the path of the file is missing.');
+export function file(root, from) {
+  if (!from) throw new Error('file: the path of the page is missing.');
   const text = fs.readFileSync(path.resolve(root, from), 'utf8').replace(/\r\n/g, '\n');
-  const front = text.match(/^---\n([\s\S]*?)\n---\n/);
-  const heading = text.match(/^# (.+)$/m);
-  const named = front?.[1].match(/^title:\s*(.+)$/m)?.[1].trim().replace(/^(["'])(.*)\1$/, '$2').replace(/\\"/g, '"');
-  const title = (named ?? heading?.[1] ?? '').replace(/\*\*/g, '').replace(/\s+/g, ' ').trim();
+  const [head, front] = text.match(/^---\n([\s\S]*?)\n---(?:\n|$)/) ?? ['', ''];
+  const field = (name) => (front.match(new RegExp(`^${name}:[ \\t]*(.*)$`, 'm'))?.[1] ?? '').trim().replace(/^(["'])(.*)\1$/, '$2').replace(/\\"/g, '"');
+  const kind = field('kind');
+  if (!['bug', 'improvement'].includes(kind)) throw new Error(`file: the kind of ${from} is "${kind}", not bug or improvement.`);
+  const title = field('title').replace(/\*\*/g, '').replace(/\s+/g, ' ').trim();
   const base = title.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0, 50).replace(/^-|-$/g, '');
   if (!base) throw new Error(`file: no title in ${from}.`);
 
@@ -217,10 +218,10 @@ export function file(root, from, env = {}) {
   const addTask = fileURLToPath(new URL('../add-task.js', import.meta.url));
   execFileSync(process.execPath, [addTask, `--slug=${slug}`, `--title=${title}`, '--mode=interactive'], { cwd: root, stdio: ['ignore', 'pipe', 'pipe'] });
   // A relative link would not resolve from the task folder, and the gate's docs step refuses that.
-  const body = (front ? text.slice(front[0].length) : text.replace(heading[0], '')).trim()
-    .replace(/\[([^\]]*)\]\((?!https?:|#)([^)\s]+)\)/g, '$1 (`$2`)');
-  const origin = env.TAKT_UNIT ? `*Filed while working on \`${env.TAKT_UNIT}\`.*\n\n` : '';
-  fs.writeFileSync(path.join(root, PLANNING, slug, '00-request.md'), `# ${title} — request\n\n${origin}${body}\n`);
+  const body = text.slice(head.length).trim().replace(/\[([^\]]*)\]\((?!https?:|#)([^)\s]+)\)/g, '$1 (`$2`)');
+  const during = field('unit') ? ` while working on \`${field('unit')}\`` : '';
+  const origin = `*${kind === 'bug' ? 'Bug' : 'Improvement'} filed by Takt${during}.*`;
+  fs.writeFileSync(path.join(root, PLANNING, slug, '00-request.md'), `# ${title} — request\n\n${origin}\n\n${body}\n`);
   return slug;
 }
 
@@ -251,7 +252,7 @@ export function readyFaults(root, slug) {
   } catch {
     // not a git checkout: nothing to compare with
   }
-  if (changed) faults.push(`${slug}: ${dir}/ has changes not committed; the line only sees what is committed`);
+  if (changed) faults.push(`${slug}: ${dir}/ has changes not committed; Takt reads the \`main\` of origin`);
   return faults;
 }
 
@@ -265,7 +266,7 @@ export function run(args, root, env = process.env) {
     case 'close':
       return close(root, rest[0], rest[1]);
     case 'file':
-      return file(root, rest[0], env);
+      return file(root, rest[0]);
     case 'ready-check': {
       const faults = readyFaults(root, rest[0] ?? env.TAKT_UNIT);
       if (faults.length) throw new Error(faults.join('\n'));
@@ -278,14 +279,13 @@ export function run(args, root, env = process.env) {
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const args = process.argv.slice(2);
-  // A `when` of the definition: 0 runs the step, 1 skips it, so a failure is 2.
-  const isWhen = args[0] === 'visual-checkpoint';
   try {
-    if (isWhen) process.exit(visualCheckpoint(process.cwd(), process.env) ? 0 : 1);
+    // A `when` of the definition: 0 runs the step, 10 skips it.
+    if (args[0] === 'visual-checkpoint') process.exit(visualCheckpoint(process.cwd(), process.env) ? 0 : 10);
     const answer = run(args, process.cwd());
     if (answer) console.log(typeof answer === 'string' ? answer : JSON.stringify(answer));
   } catch (error) {
     console.error(error.message);
-    process.exit(isWhen ? 2 : 1);
+    process.exit(1);
   }
 }
