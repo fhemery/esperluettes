@@ -16,7 +16,7 @@ backlog and the task folders.
 |---------|----------|
 | `/next-task` | first entry with status `TODO` in [`BACKLOG.md`](../../docs/Feature_Planning/BACKLOG.md) → start it at REFINE |
 | `/continue-task` | first entry with status `WIP:*` → resume at that step (ask if several are WIP) |
-| `/add-task` | append a new entry, write `00-request.md`, stop (an `auto` entry is submitted to Takt) |
+| `/add-task` | a new feature, bug or chore: append the entry, write `00-request.md`, make it ready with the user and submit it to Takt; "later" stops after the request |
 | `/plan-task <folder>` | REFINE and DESIGN+PLAN, then hand the task to Takt, which runs BUILD, VERIFY and WRAP: [`../takt.md`](../takt.md) |
 
 ## The six steps

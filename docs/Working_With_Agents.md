@@ -32,7 +32,7 @@ at those folders is
 
 | Command | What it does |
 |---------|--------------|
-| `/add-task` | append a backlog row, write `00-request.md`, stop; an `auto` row is submitted to Takt at once |
+| `/add-task <feature or bug>` | the way in, for features and for bugs: refines it with you until it is ready, writes it in the backlog, commits, asks before it pushes `main`, then `takt submit`. Add "later" to only file it |
 | `/plan-task <folder>` | REFINE and DESIGN+PLAN with you, then `takt submit`: Takt builds, verifies, waits for your try-out, wraps and merges by PR |
 | `/next-task <folder>` | start that task at REFINE |
 | `/next-task` | start the first `TODO` row — single-session only, see below |
