@@ -106,13 +106,8 @@ The pre-commit hook skips deptrac and the tests in a Takt worktree
 
 ## Not checked yet
 
-The engine that reads this definition is not built. To prove on a small chore
-first:
+No unit was built with this definition yet. To prove on a small chore first:
 
-- `workspace.js prepare` from a fresh worktree: composer through the Sail
-  image, `sail up` on shifted ports, the seeded database;
 - `pnpm run e2e` against the worktree's stack on the shifted port;
 - a gate leaves `git status` clean after `visual-verifier`'s before/after
-  comparison;
-- the worktree of a call on `main` is under `.takt/worktrees/` too: elsewhere the
-  pre-commit hook runs the tests on what `file` wrote.
+  comparison.

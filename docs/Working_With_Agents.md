@@ -38,10 +38,10 @@ at those folders is
 | `/next-task` | start the first `TODO` row — single-session only, see below |
 | `/continue-task` | resume the `WIP` task at whatever step its files say it reached |
 
-Takt (the `takt` command) runs the second half unattended: `takt start`
-builds what was submitted, `takt status` and `takt serve` show where they are, and
-a task waits for you at its try-out (`takt answer pass <folder>`, or
-`takt answer fail <folder> --reason "…"`). How it is set up:
+Takt (the `takt` command) runs the second half unattended: `takt factory run`
+builds what was submitted, `takt factory status` and `takt serve` show where they
+are, and a task waits for you at its try-out (`takt factory answer <folder> pass`,
+or `takt factory answer <folder> fail --text "…"`). How it is set up:
 [`.agents/takt.md`](../.agents/takt.md). `/next-task` and `/continue-task`
 remain the manual way through all six steps.
 
