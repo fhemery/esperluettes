@@ -10,8 +10,11 @@ contract is `docs/contract.md` in Takt's repository. `/next-task` and
 
 ## Handing a unit over: `/add-task`, `/plan-task`
 
-- `/add-task` files the entry and its `00-request.md`. An `auto` entry (a
-  chore) goes to Takt at once: it is built from the request alone.
+- `/add-task` is the one command for a new feature, bug or chore: it files the
+  entry and its `00-request.md`, and makes it ready with the user. An `auto`
+  entry (a clear bug, a chore) is built from the request alone, so the request
+  is what it refines; for an `interactive` one it runs `/plan-task`. With
+  "later", it only files. It also takes the slug of an entry already filed.
 - `/plan-task <slug>` runs REFINE, then DESIGN+PLAN, interactively: the same
   subagents as the loop, asking only about blocking points.
 

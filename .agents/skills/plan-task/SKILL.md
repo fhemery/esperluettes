@@ -1,6 +1,6 @@
 ---
 name: plan-task
-description: Refine, design and plan one backlog task interactively, then hand it to Takt. Use when the user says "/plan-task <slug>", or asks to prepare a task for the factory. Runs REFINE and DESIGN+PLAN as the loop does, commits the task folder on main with the entry `READY`, pushes main, and hands the task over with `takt submit`.
+description: Refine, design and plan one backlog task (a feature, or a bug that needs a plan) interactively, then hand it to Takt. Use when the user says "/plan-task <slug>", or asks to prepare a task for the factory; `/add-task` runs it for a new one. Runs REFINE and DESIGN+PLAN as the loop does, commits the task folder on main with the entry `READY`, pushes main, and hands the task over with `takt submit`.
 ---
 
 # Plan a task for the line
@@ -16,8 +16,11 @@ the plan in this thread.
 The user names the task: `/plan-task <slug>`. Without one, list the `TODO`
 entries of [`BACKLOG.md`](../../../docs/Feature_Planning/BACKLOG.md) and ask
 which. Refuse an entry that is not `TODO`, `WIP:REFINE`, `WIP:DESIGN` or
-`WIP:PLAN` (`READY` means Takt has it already), and an `auto` one: a chore
-goes to the line from its request (`/add-task` submitted it).
+`WIP:PLAN` (`READY` means Takt has it already), and an `auto` one: it goes to
+the line from its request (`/add-task <slug>`).
+
+Called by `/add-task`, skip the first two points of §2, which it has done, and
+end after the commit of §5: it asks the user before it pushes and submits.
 
 ## 2. Set up, on `main`
 
@@ -63,8 +66,9 @@ section.
    and never forced. If it is rejected because `origin` moved, `git pull
    --rebase origin main` and push once more; on a conflict or a second
    rejection, stop and give the user the reason.
-5. `takt submit <slug>`. If it refuses, give the user its reason. The entry
-   stays `READY`, and the same command hands it over later.
+5. `takt submit <slug>`. If it refuses, show the user its output in full, and
+   say for each fault what to correct. The entry stays `READY`, and the same
+   command hands it over later.
 6. Report: the phase count, the model of each risky phase, and whether Takt took
    it. `pnpm --silent backlog unit <slug>` shows what it was given.
 
