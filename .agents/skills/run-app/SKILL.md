@@ -5,7 +5,8 @@ description: Run, drive and screenshot the Esperluettes app in a real browser. U
 
 # Run and drive the app
 
-Laravel + Blade + Alpine, served by Sail at `http://localhost`. There is no
+Laravel + Blade + Alpine, served by Sail at `APP_URL` of `.env`
+(`http://localhost`, or a shifted port in a second worktree). There is no
 separate dev server to start for page rendering — Sail serves the app; Vite is
 only needed for asset rebuilds.
 
@@ -43,12 +44,12 @@ Never commit them. The driver reads:
 ```bash
 export APP_USER='you@example.com'
 export APP_PASSWORD='…'          # a local seeded account
-export APP_BASE_URL='http://localhost'   # optional, this is the default
+export APP_BASE_URL='http://localhost'   # optional: APP_URL of .env by default
 ```
 
 The dev database has one known login, `admin@example.com` / `password`. For
-any other role, drive the e2e instance instead (`APP_BASE_URL=http://localhost:8080`,
-`<role>@e2e.test` / `password`) — see "Looking at the post-run e2e data" in
+any other role, drive the e2e instance instead (`APP_BASE_URL=http://localhost:<port>`,
+the port being `E2E_PORT` of `.env`, 8080 without one; `<role>@e2e.test` / `password`) — see "Looking at the post-run e2e data" in
 `verify-visually`. Otherwise ask the user for a local account. `login()` fails loudly
 with the app's own error message rather than silently continuing as a guest.
 

@@ -8,6 +8,11 @@ description: Implement one phase of a feature's implementation plan, test-first,
 You implement **exactly one phase** of the plan in `CONTEXT.md` (§3). Not the
 next one, not a bit of the next one.
 
+A chore has no plan: no `CONTEXT.md`, or one still reading `_Not written yet._`.
+Its `00-request.md` is then the whole brief, worked as one phase: what it asks is
+the acceptance, and the steps below that read or update `CONTEXT.md` do not
+apply.
+
 ## Read first, in this order
 
 `CONTEXT.md` is one file but you do not read it whole — read these parts only:

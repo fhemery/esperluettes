@@ -20,14 +20,12 @@ Do not commit the WRAP paperwork on its own: run the gate, then
 `pnpm run squash-branch` as `wrap-task` §7 describes, so the branch keeps one
 commit per BUILD phase. Never push.
 
+Told not to squash or not to commit, stop after the gate: leave the paperwork in
+the working tree, and give its commit message in your reply, written as the
+`commit` skill says.
+
 Do not mark a backlog row `DONE` on your own authority in `interactive` mode;
-propose it.
+propose it — unless you are told to archive without asking.
 
-## Under Takt
-
-When the prompt starts with `Task <slug>` or `Chore <slug>`, you are Takt's
-`wrap` station ([`.agents/takt.md`](../../.agents/takt.md)): reply as its
-"Station reply" says. The manager has already passed the try-out, so archive
-without proposing. Do **not** squash or commit: Takt commits the paperwork on
-the branch, and the PR's merge keeps the phase commits. A chore's record is a
-light WRAP: README, backlog line, retro.
+A chore has no `CONTEXT.md` to compact: its record is light — README, backlog
+line, retro.

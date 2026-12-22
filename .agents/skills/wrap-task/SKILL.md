@@ -42,7 +42,8 @@ Do not summarise the plan — summarise the code. Read:
 - `CONTEXT.md` in full — it is the one file; read §0 first, then the phase
   index (§3.1) including phases not marked `DONE`, and §4 with its
   assumptions table;
-- the VERIFY report and the filled checklist.
+- the VERIFY report and the filled checklist: in §5, or in the earlier replies
+  you were given.
 
 Where the plan and the code disagree, the code is the truth. Say so explicitly:
 "§3 of the architecture describes a listener that was not built, because …".

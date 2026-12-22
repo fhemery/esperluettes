@@ -60,7 +60,8 @@ try {
 }
 
 // 4. Is the app actually up? Not fatal — you may be about to start it.
-const base = process.env.APP_BASE_URL || 'http://localhost';
+const { baseUrl } = await import('./base-url.mjs');
+const base = baseUrl();
 try {
   const res = await fetch(base, { signal: AbortSignal.timeout(5000) });
   ok(`app responding at ${base} (${res.status})`);

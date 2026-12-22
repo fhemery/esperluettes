@@ -45,13 +45,19 @@ Add a task to `docs/Feature_Planning/BACKLOG.md`. Do **not** start working on it
 
 5. **An `auto` entry goes to Takt's line at once** ([`.agents/takt.md`](../../.agents/takt.md)):
    it has no plan, the request is its brief. In the main checkout, on `main`:
-   commit the folder and the backlog line
-   (`git add docs/Feature_Planning/<slug>/ docs/Feature_Planning/BACKLOG.md`,
-   `git commit -m "docs(planning): add <slug>"`), then run `takt ready <slug>`.
-   Refused `engine-down`: say that `takt start` must run, and that
-   `takt ready <slug>` makes it ready later. An `interactive` entry stays
-   `TODO`: `/plan-task <slug>` prepares it for the line.
-6. Report the backlog entry, where it landed, and whether it is ready.
+   1. change its `TODO` to `READY` in `BACKLOG.md`: handed over, so
+      `/next-task` no longer takes it;
+   2. commit the folder and the backlog line together
+      (`git add docs/Feature_Planning/<slug>/ docs/Feature_Planning/BACKLOG.md`,
+      `git commit -m "docs(planning): add <slug>"`);
+   3. Takt reads the `main` of `origin`: show the user `git log --oneline
+      origin/main..main`, and on their yes, `git push origin main`, never forced.
+      Without it, stop here and say that the entry waits for the push;
+   4. run `takt submit <slug>`. If it refuses, give the user its reason. The
+      entry stays `READY`, and the same command hands it over later.
+
+   An `interactive` entry stays `TODO`: `/plan-task <slug>` prepares it.
+6. Report the backlog entry, where it landed, and whether Takt took it.
 
 Request:
 

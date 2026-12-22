@@ -8,7 +8,7 @@
 import fs from 'fs';
 import path from 'path';
 import { spawnSync, spawn } from 'child_process';
-import { parse as dotenvParse } from 'dotenv';
+import { parseEnv } from 'node:util'; // no package: scripts run in worktrees with no node_modules
 
 // Logging
 export function makeLog(namespace = null) {
@@ -140,7 +140,7 @@ export function determineRunner() {
     const envFile = path.resolve(process.cwd(), '.env');
     if (fileExists(envFile)) {
       try { 
-        localRunner = dotenvParse(fs.readFileSync(envFile, 'utf8')).LOCAL_RUNNER; 
+        localRunner = parseEnv(fs.readFileSync(envFile, 'utf8')).LOCAL_RUNNER; 
       } catch (e) {}
     }
   }
