@@ -1,6 +1,6 @@
 ---
 name: plan-task
-description: Refine, design and plan one backlog task (a feature, or a bug that needs a plan) interactively, then hand it to Takt. Use when the user says "/plan-task <slug>", or asks to prepare a task for the factory; `/add-task` runs it for a new one. Runs REFINE and DESIGN+PLAN as the loop does, commits the task folder on main with the entry `READY`, pushes main, and hands the task over with `takt submit`.
+description: Refine, design and plan one backlog task (a feature, or a bug that needs a plan) interactively, then hand it to Takt. Use when the user says "/plan-task <slug>", or asks to prepare a task for the factory; `/refine` runs it for a new one. Runs REFINE and DESIGN+PLAN as the loop does, commits the task folder on main with the entry `READY`, pushes main, and hands the task over with `takt submit`.
 ---
 
 # Plan a task for the line
@@ -16,11 +16,13 @@ the plan in this thread.
 The user names the task: `/plan-task <slug>`. Without one, list the `TODO`
 entries of [`BACKLOG.md`](../../../docs/Feature_Planning/BACKLOG.md) and ask
 which. Refuse an entry that is not `TODO`, `WIP:REFINE`, `WIP:DESIGN` or
-`WIP:PLAN` (`READY` means Takt has it already), and an `auto` one: it goes to
-the line from its request (`/add-task <slug>`).
+`WIP:PLAN` (`READY` means Takt has it already: `/refine <slug>` reworks it), and
+an `auto` one: it goes to the line from its request (`/refine <slug>`).
 
-Called by `/add-task`, skip the first two points of §2, which it has done, and
-end after the commit of §5: it asks the user before it pushes and submits.
+Called by `/refine`, skip the first two points of §2, which it has done, and
+end after the commit of §5: it asks the user before it pushes and submits. It
+may hand you a `READY` entry, to rework: change what the request changes, and
+leave the sections of the phases already built as they are.
 
 ## 2. Set up, on `main`
 
@@ -72,5 +74,5 @@ section.
 6. Report: the phase count, the model of each risky phase, and whether Takt took
    it. `pnpm --silent backlog unit <slug>` shows what it was given.
 
-A plan changed after that is committed, pushed and submitted again the same way;
+A plan is changed after that with `/refine <slug>`, which holds it in Takt first;
 the phases already built stay built.

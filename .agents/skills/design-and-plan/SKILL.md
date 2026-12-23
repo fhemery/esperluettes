@@ -53,7 +53,7 @@ exceed ~7 phases, try to split:
 2. Keep **only the first slice** in this task: narrow §1.7 (out of scope) to
    say what moved out, and plan §3 for the slice alone.
 3. Send every remaining slice to the backlog **immediately**, following the
-   `add-task` command's procedure. Insert them last-slice-first with
+   steps 3 and 4 of the `/refine` command. Insert them last-slice-first with
    `--position=top`, so they end up in dependency order at the head of the
    TODO list:
 

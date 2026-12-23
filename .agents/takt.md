@@ -8,22 +8,27 @@ contract is `docs/contract.md` in Takt's repository. `/next-task` and
 `/continue-task` stay as the manual way through the loop
 ([`loop/README.md`](loop/README.md)).
 
-## Handing a unit over: `/add-task`, `/plan-task`
+## Handing a unit over: `/refine`, `/plan-task`
 
-- `/add-task` is the one command for a new feature, bug or chore: it files the
+- `/refine` is the one command for a new feature, bug or chore: it files the
   entry and its `00-request.md`, and makes it ready with the user. An `auto`
   entry (a clear bug, a chore) is built from the request alone, so the request
   is what it refines; for an `interactive` one it runs `/plan-task`. With
-  "later", it only files. It also takes the slug of an entry already filed.
+  "later", it only files. It also takes the slug of an entry already filed. One
+  that is `READY` is reworked: `takt hold`, the change, the push, `takt submit`
+  again; the phases already built stay built.
 - `/plan-task <slug>` runs REFINE, then DESIGN+PLAN, interactively: the same
   subagents as the loop, asking only about blocking points.
 
 Both write `READY` in the backlog, in the commit that carries the task folder on
 `main`, push `main`, then run `takt submit <slug>`: Takt reads the `main` of
 `origin`, never the local one. `/plan-task` pushes by itself, a plain push of
-`main` alone; `/add-task` asks first. `READY` means Takt has it: `/next-task` no
+`main` alone; `/refine` asks first. `READY` means Takt has it: `/next-task` no
 longer takes it. The backlog does not follow what Takt does with it after that;
 `takt` shows it.
+
+`refine`, on each line of `factory.json`, is what Takt shows the user to type. It
+follows the arguments of `/refine`.
 
 Takt then runs the ready check: `00-request.md` exists; for a task, §1–§3 of
 `CONTEXT.md` are written and every phase row has its section; nothing in the

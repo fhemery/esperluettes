@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /*
-  Mechanical half of /add-task: everything that does not need judgment.
+  Mechanical half of /refine: everything that does not need judgment.
 
   The agent still decides the slug, title, mode and (rarely) the insertion
   point, and still writes 00-request.md itself — that's the part worth an
