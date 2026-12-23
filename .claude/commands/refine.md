@@ -1,6 +1,6 @@
 ---
-description: For features and for bugs (and chores) - refine one with the user until it is ready, write it in the backlog, commit, push on the user's yes, and submit it to Takt. "later" only files it
-argument-hint: <the feature or the bug, in your words> | <slug of a TODO entry> [later]
+description: For features and for bugs (and chores) - refine one with the user until it is ready, write it in the backlog, commit, push on the user's yes, and submit it to Takt; or rework one that is READY already. "later" only files it
+argument-hint: <the feature or the bug, in your words> | <slug of an entry> [later]
 ---
 
 Take one feature, bug or chore and make it a unit Takt can build
@@ -14,7 +14,8 @@ leave the entry `TODO`, commit nothing, and report.
 
 Take the request below; if it is empty, ask what it is. If it is the slug of a
 `TODO` entry of `docs/Feature_Planning/BACKLOG.md`, skip step 3, and step 4 if
-its `00-request.md` exists: that entry is the one to make ready.
+its `00-request.md` exists: that entry is the one to make ready. If it is the
+slug of a `READY` entry, do step 2, then step 8.
 
 **Which path:**
 
@@ -114,6 +115,26 @@ and `pnpm --silent backlog unit <slug>` printing the unit. Correct what they nam
 ## 7. Report
 
 The entry, its mode, and whether Takt took it. The engine is the user's to start.
+
+## 8. Rework a `READY` entry
+
+An entry that is done or `CANCELLED` is over: what is new is another entry.
+
+1. Ask the user what changes, unless they said it. Nothing: stop there. If
+   `takt factory status --here` does not have the entry, it was never submitted:
+   when they want it as it is, go to step 6.
+2. If Takt has it, run `takt hold <slug>` before any file changes. If it refuses,
+   show its output and stop: the entry is over, or too close to its merge, and
+   the change is another entry.
+3. Write what changes in `00-request.md`, then do step 5 on the entry, in the
+   mode it has. A phase Takt has built stays built: what changes in it is a new
+   phase, and its own section is left as it is.
+4. Commit as `docs(planning): rework <slug>`, then steps 6 and 7. The submission
+   Takt accepts takes the hold away.
+5. If the rework is given up, undo its changes, and those only, then run
+   `takt hold <slug> --off` when point 2 held it.
+
+Never end with an entry on hold without saying so.
 
 Request:
 

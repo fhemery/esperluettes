@@ -87,7 +87,25 @@
     "check": "none"
   },
   "lines": [
-    { "id": "chores", "takes": ["chore"], "departments": ["build", "finish"] },
-    { "id": "features", "takes": ["task"], "departments": ["build", "review"] }
+    {
+      "id": "chores",
+      "takes": ["chore"],
+      "departments": ["build", "finish"],
+      "refine": {
+        "new": "/refine <the bug or the chore>",
+        "rework": "/refine <id>",
+        "first": "In Claude Code, in the main checkout, on main, with nothing uncommitted."
+      }
+    },
+    {
+      "id": "features",
+      "takes": ["task"],
+      "departments": ["build", "review"],
+      "refine": {
+        "new": "/refine <what you want>",
+        "rework": "/refine <id>",
+        "first": "In Claude Code, in the main checkout, on main, with nothing uncommitted."
+      }
+    }
   ]
 }
