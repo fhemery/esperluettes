@@ -95,12 +95,11 @@ function main() {
   }
 
   console.log('');
-  log('vendor/ and node_modules/ are gitignored — install them before the gate:');
-  log('Initialize following the docs/ whether you are using sail or php directly');
-  log('Then:')
+  log('vendor/ and node_modules/ are gitignored; the setup installs them, the Playwright');
+  log('browser too, builds the assets and starts the stack. Next:');
   console.log(`         cd ${dest}`);
-  console.log('         composer install && pnpm install && pnpm run build');
-  console.log('         ./vendor/bin/sail up -d');
+  console.log('         pnpm run worktree:setup');
+  log('When done: pnpm run worktree:teardown, then git worktree remove.');
 }
 
 main();

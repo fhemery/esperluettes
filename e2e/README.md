@@ -18,7 +18,8 @@ E2E_SKIP_RESET=1 pnpm run e2e   # keep the current database between runs
 No `--` before the arguments: pnpm forwards it, and Playwright then ignores
 the filter and runs the whole suite.
 
-One-time: `pnpm run e2e:setup` (downloads the Chromium binary).
+One-time: `pnpm run e2e:setup` (downloads the Chromium binary). In a worktree,
+`pnpm run worktree:setup` does it with the rest of the install.
 
 **Build first** (`pnpm run build`) when you changed Blade or front-end code:
 the e2e app serves `public/build` as it is, and Tailwind only emits a class
