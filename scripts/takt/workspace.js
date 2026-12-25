@@ -8,8 +8,8 @@
             (kept on a resume); vendor/ through the Sail image (no PHP on the
             host); vendor/ re-synced with composer.lock on every run; node_modules/, the
             Playwright Chromium (`pnpm run e2e:setup`, a no-op when present) and
-            the asset build; `sail up -d`; a fresh
-            database migrated and seeded.
+            the asset build; `sail up -d`; a database
+            with no migrations table migrated and seeded (one with data is kept).
   teardown  refuses the main checkout; `sail down -v`: the containers and the
             volume of this worktree.
 
@@ -99,14 +99,12 @@ export async function prepare(root) {
   // The pages need the Vite manifest; the review builds again before e2e.
   run('pnpm', ['run', 'build'], root);
 
-  // No container listed: a stack that has never run, or was torn down with its volume.
-  const listed = spawnSync(sail, ['ps', '-q'], { cwd: root, encoding: 'utf8' });
-  const fresh = listed.status !== 0 || !listed.stdout.trim();
   run(sail, ['up', '-d'], root);
-  if (fresh) {
-    waitForDatabase(sail, root);
-    run(sail, ['artisan', 'migrate:fresh', '--seed', '--force'], root);
-  }
+  waitForDatabase(sail, root);
+  // Seeded only when the database has no migrations table: a volume that has
+  // never been used, or was dropped by teardown. A stopped or downed stack keeps it.
+  const status = spawnSync(sail, ['artisan', 'migrate:status'], { cwd: root, stdio: 'ignore' });
+  if (status.status !== 0) run(sail, ['artisan', 'migrate:fresh', '--seed', '--force'], root);
 }
 
 function waitForDatabase(sail, root) {
