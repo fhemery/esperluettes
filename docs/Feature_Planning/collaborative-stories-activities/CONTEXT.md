@@ -12,6 +12,12 @@
 
 ## 0. Handoff
 
+### BUILD phase 1 → phase 2 (2026-12-27)
+
+- Deadline is bounded by `active_ends_at` (plan), not `active_starts_at` as in Secret Gift; sign-up is open in preview and active.
+- Test locale is `zz` (no translations): tests asserting French text call `app()->setLocale('fr')` first.
+- `saveSettings($activityId, $registrationEndsAt)` takes the deadline only; phase 2 must extend its signature (actor, config, designated ids) and `persistConfig()`.
+
 ### DESIGN+PLAN → BUILD (2026-12-26)
 
 - **Split into 3 tasks.** This one: activity type, configuration, sign-up. Then `collaborative-stories-writing`, then `collaborative-stories-notifications`. Each has a self-contained `00-request.md`. Build nothing for them here: no chapter count, no assignment table, no Story change.
@@ -229,7 +235,7 @@ Integration tests through the routes, with real users of each role, in `app/Doma
 
 | # | Phase | Size | Depends on | Status |
 |---|-------|------|------------|--------|
-| 1 | Activity type, settings and sign-up deadline | S | — | TODO |
+| 1 | Activity type, settings and sign-up deadline | S | — | DONE |
 | 2 | « Le Jardin » designation and base story — **risky** | M | 1 | TODO |
 | 3 | Sign-up and availability | M | 1 | TODO |
 | 4 | Story and participants on screen, e2e fixtures, docs | M | 2, 3 | TODO |
@@ -407,4 +413,4 @@ A2 and A4–A9, A11–A13, A17 and A18 now apply to the later slices and are res
 
 ## 5. Build & verify log
 
-_Not written yet._
+- Phase 1 DONE: type, settings table, deadline config, page, 11 tests in `Tests/Feature/CollaborativeStory`; gate green.

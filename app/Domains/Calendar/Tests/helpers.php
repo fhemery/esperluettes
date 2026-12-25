@@ -10,6 +10,7 @@ use App\Domains\Calendar\Private\Models\Activity;
 require_once __DIR__ . '/Feature/Jardino/helpers.php';
 require_once __DIR__ . '/Feature/SecretGift/helpers.php';
 require_once __DIR__ . '/Feature/QuoteContest/helpers.php';
+require_once __DIR__ . '/Feature/CollaborativeStory/helpers.php';
 
 class FakeActivityRegistration implements ActivityRegistrationInterface
 {

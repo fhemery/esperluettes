@@ -7,6 +7,7 @@ namespace App\Domains\Calendar\Public\Providers;
 use App\Domains\Administration\Public\Contracts\AdminNavigationRegistry;
 use App\Domains\Administration\Public\Contracts\AdminRegistryTarget;
 use App\Domains\Auth\Public\Api\Roles;
+use App\Domains\Calendar\Private\Activities\CollaborativeStory\CollaborativeStoryRegistration;
 use App\Domains\Calendar\Private\Activities\Jardino\JardinoRegistration;
 use App\Domains\Calendar\Private\Activities\QuoteContest\QuoteContestRegistration;
 use App\Domains\Calendar\Private\Activities\SecretGift\SecretGiftRegistration;
@@ -25,6 +26,7 @@ class CalendarServiceProvider extends ServiceProvider
         $this->app->register(\App\Domains\Calendar\Private\Activities\Jardino\JardinoServiceProvider::class);
         $this->app->register(\App\Domains\Calendar\Private\Activities\SecretGift\SecretGiftServiceProvider::class);
         $this->app->register(\App\Domains\Calendar\Private\Activities\QuoteContest\QuoteContestServiceProvider::class);
+        $this->app->register(\App\Domains\Calendar\Private\Activities\CollaborativeStory\CollaborativeStoryServiceProvider::class);
     }
 
     public function boot(): void
@@ -54,6 +56,7 @@ class CalendarServiceProvider extends ServiceProvider
         $registry->register(JardinoRegistration::ACTIVITY_TYPE, new JardinoRegistration());
         $registry->register(SecretGiftRegistration::ACTIVITY_TYPE, new SecretGiftRegistration());
         $registry->register(QuoteContestRegistration::ACTIVITY_TYPE, new QuoteContestRegistration());
+        $registry->register(CollaborativeStoryRegistration::ACTIVITY_TYPE, new CollaborativeStoryRegistration());
 
         $this->registerAdminNavigation();
     }
