@@ -61,6 +61,12 @@
 - `WeeklyTimeSeriesTest` still seeds a `scope_type = 'user'` row by hand to prove the query filters on scope; it tests the generic columns, not a removed definition, so it was left alone.
 - Release: the migration `2026_12_26_100000_delete_user_scoped_statistics` deletes the rows; its `down()` restores nothing.
 
+### VERIFY (specs) → WRAP (2026-12-25)
+
+- Spec `e2e/tests/features/statistics-profile.spec.ts` (page object `e2e/pages/ProfileStatisticsPage.ts`), 12 passing runs. Covers §3.2 rows: charts drawn (canvas recorder), accent colour in two seasons light/dark (autumn default, winter light, summer dark), desktop 2×3 figures and charts side by side, mobile 390 px no overflow / charts stacked / tab reachable. Delete at WRAP.
+- Left to PHP tests (not browser): visibility, preference, redirects, figures, private story, empty-state zeros (`StatisticsProfileTabTest`, `MemberStatisticsServiceTest`). Admin page: core specs `admin-statistics*`.
+- Not automated: « dates readable » and « last point equals the figure » (canvas text/values), eyeball. On mobile the selected tab is not scrolled into view in the strip (reachable by scrolling only).
+
 ## 1. Functional spec
 
 > REFINE. **What** the feature does, never **how**. Everything here is either
