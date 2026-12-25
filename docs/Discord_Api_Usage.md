@@ -530,7 +530,7 @@ curl -X DELETE "https://esperluettes.com/api/discord/users/123456789012345678" \
 
 ## Fanarts feed
 
-Images **and sounds** that their uploader chose to share on Discord (« Partager sur Discord »), published, on **public** stories (and published chapters), not yet reported as sent. Pending, community and private-story items never appear; a deleted fanart simply drops out. Author artworks are included when they ticked the box. A sound item is a notification only: it has no `imageUrl` and no link to the file (sounds stay private). Deploy bot support for items without `imageUrl` before the first sound is ticked.
+Images **and sounds** that their uploader chose to share on Discord (« Partager sur Discord »), published, on **public or community** stories (and published chapters), not yet reported as sent. Pending and private-story items never appear; a deleted fanart simply drops out. Author artworks are included when they ticked the box. A sound item is a notification only: it has no `imageUrl` and no link to the file (sounds stay private). Deploy bot support for items without `imageUrl` before the first sound is ticked.
 
 ### GET /api/discord/fanarts/pending
 
