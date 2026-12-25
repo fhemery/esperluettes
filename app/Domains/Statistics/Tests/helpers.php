@@ -114,3 +114,80 @@ function recomputeStatistic(string $statisticKey, mixed $scopeId = null): \App\D
     
     return $definition->recompute($scopeId);
 }
+
+/** Marker on the root element of the profile Statistics tab. */
+const STATISTICS_TAB_MARKER = 'data-statistics-profile-tab';
+
+function statisticsProfileSlug($owner): string
+{
+    return app(\App\Domains\Shared\Contracts\ProfilePublicApi::class)->getPublicProfile($owner->id)->slug;
+}
+
+function statisticsTabUrl($owner): string
+{
+    return route('profile.show.tab', [statisticsProfileSlug($owner), 'statistics']);
+}
+
+function hideStatisticsTab($owner): void
+{
+    app(\App\Domains\Settings\Public\Api\SettingsPublicApi::class)->setValue(
+        $owner->id,
+        \App\Domains\Statistics\Public\Providers\StatisticsServiceProvider::TAB_PROFILE,
+        \App\Domains\Statistics\Public\Providers\StatisticsServiceProvider::KEY_HIDE_STATISTICS_TAB,
+        true,
+    );
+}
+
+/** The raw value of the figure marked by $testId, as rendered. */
+function statisticsFigure(string $html, string $testId): string
+{
+    $dom = new \DOMDocument();
+    @$dom->loadHTML('<?xml encoding="utf-8"?>' . $html);
+    $node = (new \DOMXPath($dom))->query(
+        "//*[@data-test-id='{$testId}']//*[contains(concat(' ', @class, ' '), ' stat-value ')]"
+    )->item(0);
+
+    return $node === null ? '' : trim($node->getAttribute('data-raw-value'));
+}
+
+/** Keys of the profile tabs in the strip, in order. */
+function statisticsStripKeys(\Illuminate\Testing\TestResponse $response): array
+{
+    $keys = [];
+    foreach ($response->getElements('nav[role="tablist"] a[role="tab"]') as $tab) {
+        $keys[] = basename((string) parse_url($tab->getAttribute('href'), PHP_URL_PATH));
+    }
+
+    return $keys;
+}
+
+/**
+ * An author (alice) with a public story of two published chapters (5 words) and
+ * a draft, a private story, one root comment received from bob, and one root
+ * plus one reply written. Returns [$author, $reader].
+ */
+function seedStatisticsAuthor($t): array
+{
+    $author = alice($t);
+    $reader = bob($t);
+
+    $story = publicStory('Publique', $author->id);
+    $c1 = createPublishedChapter($t, $story, $author, ['content' => '<p>un deux trois</p>']);
+    createPublishedChapter($t, $story, $author, ['content' => '<p>quatre cinq</p>']);
+    createUnpublishedChapter($t, $story, $author, ['content' => '<p>brouillon brouillon brouillon brouillon</p>']);
+    $private = privateStory('Privée', $author->id);
+    createPublishedChapter($t, $private, $author, ['content' => '<p>secret secret secret secret secret</p>']);
+
+    $t->actingAs($reader);
+    $root = createComment('chapter', $c1->id, generateDummyText(150));
+
+    $other = publicStory('Autre', $reader->id);
+    $oc = createPublishedChapter($t, $other, $reader);
+    $t->actingAs($author);
+    createComment('chapter', $oc->id, generateDummyText(150));
+    createComment('chapter', $c1->id, generateDummyText(150), $root);
+
+    auth()->logout();
+
+    return [$author, $reader];
+}

@@ -2,7 +2,7 @@
 
 Centralized infrastructure for computing, storing, and displaying aggregate metrics across the platform. Statistics are **precomputed asynchronously** from domain events so page loads never run expensive counts or aggregations. The domain owns both computation and display: other domains embed Blade components rather than calling a public API.
 
-**Not done.** The per-user surface was never delivered: `UserTotalStories`, `UserTotalChapters` and `UserTotalWords` are computed but displayed nowhere, no `x-statistics::` component is rendered outside the admin page, and `Private/Resources/lang/fr/profile.php` holds five translation keys nothing uses. The three per-user comment definitions the design called for do not exist.
+**Two halves.** Global figures are precomputed from events (below). A member's own figures, shown on the profile's *Statistiques* tab, are **counted on read** by `MemberStatisticsService` and stored nowhere (see "Member statistics"). The older per-user definitions `UserTotalStories`, `UserTotalChapters` and `UserTotalWords` are still computed but read by nothing, and count differently from the tab.
 
 **Open risks.** `DECIMAL(20,4)` may be overkill for counts (`BIGINT` would do), and recompute assumes today's event payloads — there is no answer for backfilling across a changed event shape.
 
@@ -14,10 +14,11 @@ Centralized infrastructure for computing, storing, and displaying aggregate metr
 - Incremental updates driven by domain events, with full recompute/backfill via event replay
 - Admin statistics page (`/admin/statistics`) for global metrics
 - Reusable display components (`x-statistics::*`) embeddable by other domains (e.g. Profile)
+- The *Statistiques* profile tab: a member's figures counted on read, its visibility rule and the `hide-statistics-tab` preference
 
 **Out of scope:**
 - A `StatisticsPublicApi` for other domains to query values — display is delegated to Blade components
-- Real-time/on-demand computation at request time
+- On-demand computation of the **global** figures at request time (member figures are the one exception, see "Member statistics")
 - Per-entity statistics beyond what is explicitly defined (story-level stats are future work)
 
 ## Key concepts
@@ -102,12 +103,11 @@ Chapter and word counts for user-scoped statistics attribute deltas to **all aut
 
 | Key | Events | Display | Status |
 |-----|--------|---------|--------|
-| `user.total_stories` | `Story.StoryCreated`, `Story.StoryDeleted` | Profile (future) | Implemented |
-| `user.total_chapters` | Chapter/story lifecycle events | Profile (future) | Implemented |
-| `user.total_words` | Chapter/story lifecycle events | Profile (future) | Implemented |
-| `user.root_comments_written` | `Comment.Posted` | Profile comment stats | Planned |
-| `user.total_comments_written` | `Comment.Posted` | Profile comment stats | Planned |
-| `user.root_comments_received` | `Comment.Posted` | Profile comment stats | Planned |
+| `user.total_stories` | `Story.StoryCreated`, `Story.StoryDeleted` | None (unused) | Implemented |
+| `user.total_chapters` | Chapter/story lifecycle events | None (unused) | Implemented |
+| `user.total_words` | Chapter/story lifecycle events | None (unused) | Implemented |
+
+These count drafts and private stories and credit a story to its creator only; the profile tab does not read them (see "Member statistics"). No per-user comment definition exists: the tab counts comments on read.
 
 ## Display components
 
@@ -118,8 +118,9 @@ Components live under `Private/Resources/views/components/` and are registered w
 | `x-statistics::digit` | Formatted number display (`number` or `compact` format); shows `—` for null |
 | `x-statistics::line-chart` | Time-series line chart (Chart.js); empty state when no data |
 | `x-statistics::stat-card` | Digit + expandable inline chart for a single statistic key |
+| `x-statistics::profile-tab` | Class component: a member's *Statistiques* profile tab (prop `ownerUserId`) |
 
-Additional admin-specific components (`stat-summary`, `stat-widget`, `comment-summary`, etc.) and the Profile embed component (`profile-comment-stats`) are defined in the feature plan and admin view but may still be under development.
+Additional admin-specific components (`stat-summary`, `stat-widget`, `comment-summary`, etc.) are used by the admin page only.
 
 Admin page: `/admin/statistics` (roles: `admin`, `tech-admin`), registered in `AdminNavigationRegistry`.
 
@@ -146,9 +147,17 @@ Admin page: `/admin/statistics` (roles: `admin`, `tech-admin`), registered in `A
 
 Statistics tables have **no foreign keys** to `users`, stories, or other cross-domain tables. Scope IDs are plain integers; orphaned rows after entity deletion are acceptable and corrected on the next recompute.
 
-## Privacy (future)
+## Member statistics (profile tab)
 
-Users will be able to hide profile statistics via a Settings integration. Global admin statistics remain visible to administrators regardless.
+The *Statistiques* profile tab (key `statistics`, order 60, last in the strip, label « Mes statistiques » on one's own profile) shows six figures: stories, chapters, words, root comments written, comments and replies written, root comments received. Component: `x-statistics::profile-tab` (`Private/View/Components/ProfileTab`), registered in `ProfileTabRegistry`.
+
+**Counted on read, not stored.** `MemberStatisticsService::forMember()` combines Story's counted chapters (published, in a public or community story, current co-authors only) with Comment's daily counts: four indexed queries per tab view, whatever the volume. Keeping stored per-member values truthful would need events that do not exist (co-author changes, deactivation, comment recipients) and a fan-out to every commenter of a story on each visibility change; counting on read is always right and needs no backfill. Revisit — a cache inside `forMember()` first — if member figures must be shown for many members at once, ranked, or the tab becomes slow. Drafts, scheduled chapters and private stories never count, whoever looks; comment figures use the same filter. The figures are the same for every viewer.
+
+**Visibility** (`Public/Visibility/StatisticsTabVisibility`, the only enforcement point, applied by Profile to both the strip and the URL): guest no (redirected to login); owner yes; `moderator`, `admin`, `tech-admin` yes even when hidden; otherwise `user-confirmed` only, unless the owner turned on the preference.
+
+**Preference** `hide-statistics-tab` (boolean, default false, true = hidden), in Profile's settings tab, `privacy` section, order 50, registered once the app is booted. It is independent of `hide-comments-section`: hiding the comments tab leaves the comment figures shown, and vice versa. The owner gets Profile's usual visibility indicator.
+
+Global admin statistics remain visible to administrators regardless.
 
 ## Console commands
 

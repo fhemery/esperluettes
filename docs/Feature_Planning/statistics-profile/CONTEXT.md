@@ -41,6 +41,14 @@
 - `MemberStatisticsService::forMember()` makes exactly 4 queries: chapters, received per day, written per day, filter of the commented chapter ids. `MemberStatistics` and the service are in `Private/Support` and `Private/Services`.
 - Authors cannot post root comments on their own chapters (policy), so tests that need an own root re-author a comment by update. Series run from the first day to today (or to the last day if later), 48 buckets, cumulative.
 
+### BUILD phase 3 → next (2026-12-25)
+
+- Deptrac reported one test edge only: `StatisticsTests → SettingsPublic` (from `Tests/helpers.php`, which deptrac does analyse because it declares functions). `ProfilePublic` and `CommentPublic` were not needed by the tests and were not added.
+- The tab's test helpers (`statisticsTabUrl`, `hideStatisticsTab`, `statisticsFigure`, `statisticsStripKeys`, `seedStatisticsAuthor`) are in `Tests/helpers.php`; phase 4 can reuse them.
+- Test traps: `alice()`/`bob()`… register through the form and log out, so create users before `actingAs()`. Settings memoises values per user in a service the test app keeps across requests: a setting changed after a first request on the same owner is not seen; use another owner.
+- The figures render through `x-statistics::digit` with `data-raw-value`; tests read that attribute, not the formatted text. The component has no chart yet: phase 4 adds them below the figures grid in `profile-tab.blade.php`.
+- The phase-3 test asserts `assertDontSee('Total commentaires')`, so that string survives in `app/Domains/Statistics` in that test file only.
+
 ## 1. Functional spec
 
 > REFINE. **What** the feature does, never **how**. Everything here is either

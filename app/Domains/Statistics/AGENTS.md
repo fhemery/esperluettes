@@ -84,9 +84,15 @@ The listener resolves affected statistics through `StatisticRegistry::getListene
 
 **`MemberStatisticsService::forMember()` counts on read, stores nothing.** It combines Story's counted chapters with Comment's daily counts (four queries whatever the volume) and never touches `StatisticRegistry` or the statistics tables. It takes no viewer: figures are identical for everyone; visibility is the tab's job.
 
+**Member figures are counted on read on purpose.** Do not "optimise" the profile tab into stored `user.*` snapshots fed by events: the events needed to keep them truthful (co-author changes, deactivation, comment recipients) do not exist. See the README, "Member statistics".
+
+**`StatisticsTabVisibility` is the only enforcement point of the tab.** Order: guest no; owner yes; staff (`moderator`, `admin`, `tech-admin`) yes; not `user-confirmed` no; else yes unless `hide-statistics-tab` is on. It must run no counting query. It ignores `hide-comments-section`, by decision.
+
 ## Registry integrations
 
 - **AdminNavigationRegistry** (`Administration` domain) — registers the `statistics` nav group and `/admin/statistics` page for `admin` and `tech-admin` roles.
+- **ProfileTabRegistry** (`Profile` domain) — registers the `statistics` tab (order 60, last; component `statistics::profile-tab`, visibility `StatisticsTabVisibility`, `ProfileTabPrivacy` on `hide-statistics-tab`).
+- **SettingsPublicApi** (`Settings` domain) — registers `hide-statistics-tab` (bool, default false, true = hidden) in Profile's `profile` tab, `privacy` section, order 50, inside `$this->app->booted()`. Constants on `StatisticsServiceProvider`.
 
 ## Adding a new statistic (checklist)
 
