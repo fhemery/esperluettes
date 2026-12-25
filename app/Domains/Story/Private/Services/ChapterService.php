@@ -15,6 +15,7 @@ use App\Domains\Story\Public\Events\ChapterPublished;
 use App\Domains\Story\Public\Events\ChapterUnpublished;
 use App\Domains\Story\Public\Events\ChapterUnpublishedByModeration;
 use App\Domains\Story\Public\Events\ChapterContentModerated;
+use App\Domains\Story\Public\Contracts\AuthoredChapterDto;
 use App\Domains\Story\Public\Events\DTO\ChapterSnapshot;
 use App\Domains\Story\Public\Notifications\CoAuthorChapterCreatedNotification;
 use App\Domains\Story\Public\Notifications\CoAuthorChapterUpdatedNotification;
@@ -560,5 +561,54 @@ class ChapterService
             }])
             ->get()
             ->filter(fn(Chapter $c) => $c->story !== null);
+    }
+
+    /**
+     * Counted chapters of the stories the user currently (co-)authors.
+     * Shown to other members: the filter of countedChapters() must never widen.
+     *
+     * @return AuthoredChapterDto[]
+     */
+    public function getVisibleChaptersByAuthor(int $userId): array
+    {
+        return $this->countedChapters()
+            ->whereHas('story.authors', fn ($q) => $q->where('user_id', $userId))
+            ->orderBy('id')
+            ->get(['id', 'story_id', 'word_count'])
+            ->map(fn (Chapter $c) => new AuthoredChapterDto(
+                id: (int) $c->id,
+                storyId: (int) $c->story_id,
+                wordCount: (int) ($c->word_count ?? 0),
+            ))
+            ->all();
+    }
+
+    /**
+     * @param int[] $chapterIds
+     * @return int[] those of $chapterIds that are counted chapters
+     */
+    public function filterVisibleChapterIds(array $chapterIds): array
+    {
+        if ($chapterIds === []) {
+            return [];
+        }
+
+        return $this->countedChapters()
+            ->whereIn('id', $chapterIds)
+            ->orderBy('id')
+            ->pluck('id')
+            ->map(fn ($id) => (int) $id)
+            ->all();
+    }
+
+    /**
+     * A counted chapter: published, not soft-deleted, in a story that is
+     * public or community and not soft-deleted (SoftDeletes scopes stay on).
+     */
+    private function countedChapters(): \Illuminate\Database\Eloquent\Builder
+    {
+        return Chapter::query()
+            ->published()
+            ->whereHas('story', fn ($q) => $q->whereIn('visibility', [Story::VIS_PUBLIC, Story::VIS_COMMUNITY]));
     }
 }

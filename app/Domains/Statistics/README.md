@@ -2,7 +2,7 @@
 
 Centralized infrastructure for computing, storing, and displaying aggregate metrics across the platform. Statistics are **precomputed asynchronously** from domain events so page loads never run expensive counts or aggregations. The domain owns both computation and display: other domains embed Blade components rather than calling a public API.
 
-**Not done.** The per-user surface was never delivered: `UserTotalStories`, `UserTotalChapters` and `UserTotalWords` are computed but displayed nowhere, no `x-statistics::` component is rendered outside the admin page, and `Private/Resources/lang/fr/profile.php` holds five translation keys nothing uses. The three per-user comment definitions the design called for do not exist.
+**Two halves.** Global figures are precomputed from events (below). A member's own figures, shown on the profile's *Statistiques* tab, are **counted on read** by `MemberStatisticsService` and stored nowhere (see "Member statistics"). No statistic definition is per member.
 
 **Open risks.** `DECIMAL(20,4)` may be overkill for counts (`BIGINT` would do), and recompute assumes today's event payloads — there is no answer for backfilling across a changed event shape.
 
@@ -14,31 +14,31 @@ Centralized infrastructure for computing, storing, and displaying aggregate metr
 - Incremental updates driven by domain events, with full recompute/backfill via event replay
 - Admin statistics page (`/admin/statistics`) for global metrics
 - Reusable display components (`x-statistics::*`) embeddable by other domains (e.g. Profile)
+- The *Statistiques* profile tab: a member's figures counted on read, its visibility rule and the `hide-statistics-tab` preference
 
 **Out of scope:**
 - A `StatisticsPublicApi` for other domains to query values — display is delegated to Blade components
-- Real-time/on-demand computation at request time
+- On-demand computation of the **global** figures at request time (member figures are the one exception, see "Member statistics")
 - Per-entity statistics beyond what is explicitly defined (story-level stats are future work)
 
 ## Key concepts
 
 ### Statistic keys and scopes
 
-Each statistic has a stable string key following `{scope}.{metric}` (e.g. `global.total_users`, `user.total_words`). A **scope** identifies who or what the value applies to:
+Each statistic has a stable string key following `{scope}.{metric}` (e.g. `global.total_users`). A **scope** identifies who or what the value applies to:
 
 | Scope type | `scope_id` | Example |
 |------------|------------|---------|
 | `global` | `null` | Platform-wide totals |
-| `user` | user ID | Per-author metrics |
 
-Additional scope types (e.g. `story`) are supported by the schema but not yet used in Phase 1.
+The tables keep generic `scope_type` / `scope_id` columns, so other scopes (e.g. `user`, `story`) are possible, but no statistic uses them today: member figures are counted on read (see "Member statistics"). A scoped definition added later must clear its own rows on recompute — `recompute()` without a scope ID clears only the `scope_id IS NULL` rows.
 
 ### Snapshots vs time-series
 
 - **Snapshots** hold the current computed value for a `(statistic_key, scope_type, scope_id)` tuple.
 - **Time-series** hold daily data points with optional `cumulative_value` for charting trends.
 
-Time-series rows are created lazily: a user's stats only exist once an event affecting that user has been processed (or after an explicit recompute). Missing data is represented as `null`; UI components render a placeholder (`—`) rather than zero.
+Time-series rows are created lazily: a statistic's rows only exist once an event affecting it has been processed (or after an explicit recompute). Missing data is represented as `null`; UI components render a placeholder (`—`) rather than zero.
 
 ### StatisticDefinition plugin pattern
 
@@ -76,10 +76,6 @@ Unlike Notification or Comment, Statistics deliberately exposes **no query API**
 
 Counts are maintained incrementally from domain events (`UserRegistered`, `ChapterCreated`, `CommentPosted`, etc.) rather than by querying source tables on each page view. Full recomputes replay the Events domain audit log, so statistics stay consistent with historical activity even when incremental updates were missed.
 
-### Multi-author story metrics
-
-Chapter and word counts for user-scoped statistics attribute deltas to **all authors** of a story (via `StoryPublicApi::getAuthorIds()`). A co-authored story increments each author's stats equally. Global-scoped variants aggregate a single platform-wide delta.
-
 ### Queued listener
 
 `UpdateStatisticsOnEvent` implements `ShouldQueue`, so statistic updates run asynchronously and do not block the HTTP request that emitted the event. Ensure a queue worker is running in environments where stats must stay current.
@@ -98,16 +94,7 @@ Chapter and word counts for user-scoped statistics attribute deltas to **all aut
 | `global.total_root_comments` | `Comment.Posted` (root only) | Planned |
 | `global.total_quotes` | `Quote.ChapterPassageQuoted`, `Quote.ChapterPassageQuoteDeleted`, `Quote.UserQuotesRemoved`, `Quote.UserQuotesRestored` | Implemented |
 
-### Per-user statistics
-
-| Key | Events | Display | Status |
-|-----|--------|---------|--------|
-| `user.total_stories` | `Story.StoryCreated`, `Story.StoryDeleted` | Profile (future) | Implemented |
-| `user.total_chapters` | Chapter/story lifecycle events | Profile (future) | Implemented |
-| `user.total_words` | Chapter/story lifecycle events | Profile (future) | Implemented |
-| `user.root_comments_written` | `Comment.Posted` | Profile comment stats | Planned |
-| `user.total_comments_written` | `Comment.Posted` | Profile comment stats | Planned |
-| `user.root_comments_received` | `Comment.Posted` | Profile comment stats | Planned |
+There is no per-user statistic definition: a member's figures are counted on read (see "Member statistics").
 
 ## Display components
 
@@ -118,27 +105,28 @@ Components live under `Private/Resources/views/components/` and are registered w
 | `x-statistics::digit` | Formatted number display (`number` or `compact` format); shows `—` for null |
 | `x-statistics::line-chart` | Time-series line chart (Chart.js); empty state when no data |
 | `x-statistics::stat-card` | Digit + expandable inline chart for a single statistic key |
+| `x-statistics::profile-tab` | Class component: a member's *Statistiques* profile tab (prop `ownerUserId`) |
 
-Additional admin-specific components (`stat-summary`, `stat-widget`, `comment-summary`, etc.) and the Profile embed component (`profile-comment-stats`) are defined in the feature plan and admin view but may still be under development.
+Additional admin-specific components (`stat-summary`, `stat-widget`, `comment-summary`, etc.) are used by the admin page only.
 
 Admin page: `/admin/statistics` (roles: `admin`, `tech-admin`), registered in `AdminNavigationRegistry`.
 
 ## Adding a new statistic
 
-1. Create a class implementing `StatisticDefinition` in `Private/Definitions/{Global|User}/`.
+1. Create a class implementing `StatisticDefinition` in `Private/Definitions/Global/`.
 2. Declare `listensTo()` using event **name strings** (e.g. `UserRegistered::name()`).
 3. Implement `computeDelta()` returning `[scopeId => delta]` or `null` when the event is irrelevant.
 4. Implement `recompute()` — use the `RecomputesStatisticFromEvents` trait when replay-from-events is sufficient; delegate delta logic to a support class (see `StoryContentDeltaCalculator`, `CommentDeltaCalculator`) when multiple statistics share event parsing rules. A statistic may instead rebuild from its owner's public API when stored events are incomplete (see `TotalQuotesStatistic`).
 5. Register the class in `StatisticsServiceProvider::registerStatistics()`.
 6. If the statistic listens to new event types, add them to `registerEventListeners()` in the same provider.
-7. Backfill: `./vendor/bin/sail artisan statistics:compute {key}` (add `--scope-id=` for user-scoped stats).
+7. Backfill: `./vendor/bin/sail artisan statistics:compute {key}`.
 
 ## Cross-domain delegation
 
 | Concern | Delegated to | Why |
 |---------|--------------|-----|
 | Event emission and replay | **Events** (`EventBus`, `EventPublicApi`) | Single audit log; statistics rebuild by replaying stored events |
-| Author resolution for story metrics | **Story** (`StoryPublicApi::getAuthorIds()`) | Statistics must not query Story tables directly |
+| Story content counts | **Story** events (`StoryCreated`, `ChapterCreated`, …) | Statistics must not query Story tables directly |
 | Comment counting rules | **Comment** events (`CommentPosted`) | Delta logic uses event payload, not Comment models |
 | User lifecycle counts | **Auth** events (`UserRegistered`, `UserDeleted`) | User table is owned by Auth |
 | Quote counts | **Quote** events (incl. count-carrying `UserQuotesRemoved` / `UserQuotesRestored`) and `QuotePublicApi::getDailyNetChanges()` for recompute | Quote counts affected rows inside its own lifecycle listeners, so Statistics never listens to Auth for quotes nor races Quote's cascade |
@@ -146,16 +134,23 @@ Admin page: `/admin/statistics` (roles: `admin`, `tech-admin`), registered in `A
 
 Statistics tables have **no foreign keys** to `users`, stories, or other cross-domain tables. Scope IDs are plain integers; orphaned rows after entity deletion are acceptable and corrected on the next recompute.
 
-## Privacy (future)
+## Member statistics (profile tab)
 
-Users will be able to hide profile statistics via a Settings integration. Global admin statistics remain visible to administrators regardless.
+The *Statistiques* profile tab (key `statistics`, order 60, last in the strip, label « Mes statistiques » on one's own profile) shows six figures: stories, chapters, words, root comments written, comments and replies written, root comments received. Component: `x-statistics::profile-tab` (`Private/View/Components/ProfileTab`), registered in `ProfileTabRegistry`.
+
+**Counted on read, not stored.** `MemberStatisticsService::forMember()` combines Story's counted chapters (published, in a public or community story, current co-authors only) with Comment's daily counts: four indexed queries per tab view, whatever the volume. Keeping stored per-member values truthful would need events that do not exist (co-author changes, deactivation, comment recipients) and a fan-out to every commenter of a story on each visibility change; counting on read is always right and needs no backfill. Revisit — a cache inside `forMember()` first — if member figures must be shown for many members at once, ranked, or the tab becomes slow. Drafts, scheduled chapters and private stories never count, whoever looks; comment figures use the same filter. The figures are the same for every viewer.
+
+**Visibility** (`Public/Visibility/StatisticsTabVisibility`, the only enforcement point, applied by Profile to both the strip and the URL): guest no (redirected to login); owner yes; `moderator`, `admin`, `tech-admin` yes even when hidden; otherwise `user-confirmed` only, unless the owner turned on the preference.
+
+**Preference** `hide-statistics-tab` (boolean, default false, true = hidden), in Profile's settings tab, `privacy` section, order 50, registered once the app is booted. It is independent of `hide-comments-section`: hiding the comments tab leaves the comment figures shown, and vice versa. The owner gets Profile's usual visibility indicator.
+
+Global admin statistics remain visible to administrators regardless.
 
 ## Console commands
 
 ```bash
-# Recompute one statistic (optionally for a specific user scope)
+# Recompute one statistic
 ./vendor/bin/sail artisan statistics:compute global.total_users
-./vendor/bin/sail artisan statistics:compute user.total_words --scope-id=123
 ```
 
 ## Testing

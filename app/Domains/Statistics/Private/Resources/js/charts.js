@@ -45,6 +45,13 @@ function initLineChart(canvas, data, options = {}) {
                 type: 'time',
                 min: options.rangeMin ?? undefined,
                 max: options.rangeMax ?? undefined,
+                // Daily data: never let Chart.js pick hours for a short range.
+                time: {
+                    minUnit: 'day',
+                    displayFormats: {
+                        day: 'd MMM',
+                    },
+                },
                 adapters: {
                     date: {
                         locale: dateLocale,
@@ -279,13 +286,13 @@ function rangedPayload(payload, range) {
         options: { ...options, rangeMin: options.recentRangeMin ?? options.rangeMin, rangeMax: options.recentRangeMax ?? options.rangeMax },
     };
 
-    if (payload.recentPoints) {
+    if (payload.recentPoints?.length) {
         ranged.points = payload.recentPoints;
         ranged.weeklyPoints = payload.recentWeeklyPoints ?? [];
     }
 
     if (payload.series) {
-        ranged.series = payload.series.map((item) => (item.recentPoints
+        ranged.series = payload.series.map((item) => (item.recentPoints?.length
             ? { ...item, points: item.recentPoints, weeklyPoints: item.recentWeeklyPoints ?? [] }
             : item));
     }
@@ -331,6 +338,21 @@ function renderAll(mode, range) {
     });
 }
 
+/** Replaces each var(--name) with the root's computed value ('164 52 92' → '164, 52, 92'); other colours are returned as is. */
+function resolveCssVars(color) {
+    if (typeof color !== 'string' || !color.includes('var(')) {
+        return color;
+    }
+
+    const styles = getComputedStyle(document.documentElement);
+
+    return color.replace(/var\(\s*(--[\w-]+)\s*\)/g, (_, name) => styles.getPropertyValue(name).trim().split(/\s+/).join(', '));
+}
+
+function resolveColorOptions(options) {
+    return { ...options, color: resolveCssVars(options.color), backgroundColor: resolveCssVars(options.backgroundColor) };
+}
+
 function parseJsonDataset(element, key, fallback) {
     const raw = element.dataset[key];
 
@@ -368,7 +390,7 @@ function mountLineChartContainer(container) {
         recentPoints: parseJsonDataset(container, 'recentPoints', null),
         recentWeeklyPoints: parseJsonDataset(container, 'recentWeeklyPoints', []),
         label: container.dataset.label ?? '',
-        options: parseJsonDataset(container, 'options', {}),
+        options: resolveColorOptions(parseJsonDataset(container, 'options', {})),
     });
 }
 

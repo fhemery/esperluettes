@@ -118,6 +118,14 @@ agent shims, the docs and the dev scripts, surfaced by finished tasks.
     lets WRAP keep a feature spec that is the only coverage of a state, recorded
     in "Not done".
 
+15. **A builder edited test files with `perl`, again.** *(statistics-profile)*
+    Phase 5 BUILD removed assertions with a `perl` substitution and reported
+    it itself (see 9, 12, 13). The same task had a test-helper trap found the
+    hard way: `alice()`/`bob()` register through the form and log out, so users
+    must be created before `actingAs()`. Fix: the builder prompt names `perl`
+    beside `sed`/heredoc as forbidden; `Tests/helpers.php` conventions in
+    `docs/Domain_Structure.md` (or the testing doc) note the user-helper trap.
+
 ## Why
 
 So that what one task learns the hard way is fixed for the next, instead of

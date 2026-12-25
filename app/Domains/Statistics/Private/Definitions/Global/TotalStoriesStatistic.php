@@ -52,7 +52,7 @@ class TotalStoriesStatistic implements StatisticDefinition
 
     public function computeDelta(DomainEvent $event): ?array
     {
-        return $this->deltaCalculator->forStories($event, self::scopeType());
+        return $this->deltaCalculator->forStories($event);
     }
 
     public static function label(): string

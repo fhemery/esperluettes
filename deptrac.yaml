@@ -622,6 +622,10 @@ deptrac:
       - EventsPublic
       - StoryPublic
       - QuotePublic
+      # Registers the statistics profile tab
+      - ProfilePublic
+      # Registers and reads the hide-statistics-tab user setting
+      - SettingsPublic
 
     # ###################################################
     # Private domains - can access Shared + other domain Public APIs + events
@@ -957,6 +961,8 @@ deptrac:
       - EventsPublic
       - StoryPublic
       - QuotePublic
+      # Test helper hides the statistics tab through the user setting
+      - SettingsPublic
 
     # Media Domain
     FanartPublic:

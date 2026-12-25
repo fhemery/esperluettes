@@ -53,9 +53,7 @@ describe('Story content statistics - event-driven updates', function () {
     it('increments story counts when StoryCreated is emitted', function () {
         dispatchEvent(new StoryCreated(statisticsStorySnapshot(storyId: 1, userId: 42)));
 
-        expect(getStatisticValue('global.total_stories'))->toBe(1.0)
-            ->and(getStatisticValue('user.total_stories', 'user', 42))->toBe(1.0)
-            ->and(getStatisticValue('user.total_stories', 'user', 99))->toBeNull();
+        expect(getStatisticValue('global.total_stories'))->toBe(1.0);
     });
 
     it('decrements story counts when StoryDeleted is emitted', function () {
@@ -82,9 +80,7 @@ describe('Story content statistics - event-driven updates', function () {
         ));
 
         expect(getStatisticValue('global.total_chapters'))->toBe(1.0)
-            ->and(getStatisticValue('global.total_words'))->toBe(120.0)
-            ->and(getStatisticValue('user.total_chapters', 'user', $author->id))->toBe(1.0)
-            ->and(getStatisticValue('user.total_words', 'user', $author->id))->toBe(120.0);
+            ->and(getStatisticValue('global.total_words'))->toBe(120.0);
     });
 
     it('adjusts word counts when ChapterUpdated is emitted', function () {
@@ -98,8 +94,27 @@ describe('Story content statistics - event-driven updates', function () {
             after: statisticsChapterSnapshot(id: 5, wordCount: 180),
         ));
 
-        expect(getStatisticValue('global.total_words'))->toBe(180.0)
-            ->and(getStatisticValue('user.total_words', 'user', $author->id))->toBe(180.0);
+        expect(getStatisticValue('global.total_words'))->toBe(180.0);
+    });
+
+    it('writes no user-scoped row for story and chapter events', function () {
+        $author = alice($this);
+        $story = createStoryForAuthor($author->id);
+        $storySnapshot = statisticsStorySnapshot(storyId: (int) $story->id, userId: $author->id);
+        $chapter = statisticsChapterSnapshot(id: 5, wordCount: 100);
+
+        dispatchEvent(new StoryCreated($storySnapshot));
+        dispatchEvent(new ChapterCreated(storyId: (int) $story->id, chapter: $chapter));
+        dispatchEvent(new ChapterUpdated(
+            storyId: (int) $story->id,
+            before: $chapter,
+            after: statisticsChapterSnapshot(id: 5, wordCount: 150),
+        ));
+        dispatchEvent(new ChapterDeleted(storyId: (int) $story->id, chapter: $chapter));
+        dispatchEvent(new StoryDeleted($storySnapshot, []));
+
+        $this->assertDatabaseMissing('statistic_snapshots', ['scope_type' => 'user']);
+        $this->assertDatabaseMissing('statistic_time_series', ['scope_type' => 'user']);
     });
 
     it('decrements chapter and word counts when ChapterDeleted is emitted', function () {

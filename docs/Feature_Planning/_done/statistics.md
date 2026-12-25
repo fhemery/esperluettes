@@ -57,7 +57,7 @@ User-scoped: total stories, chapters, words.
   and **displayed nowhere** — no `x-statistics::` component is rendered outside
   the admin page. `Private/Resources/lang/fr/profile.php` holds five translation
   keys nothing uses, left behind by the abandoned Phase 5.
-  → [`../statistics-profile/`](../statistics-profile/)
+  → [`./statistics-profile.md`](./statistics-profile.md)
 - **The three user comment definitions** the plan called for
   (`UserRootCommentsWritten`, `UserTotalCommentsWritten`,
   `UserRootCommentsReceived`) were never written. Same task.

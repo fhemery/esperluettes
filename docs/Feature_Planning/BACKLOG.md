@@ -23,7 +23,6 @@ a markdown table — a table's column padding gets rewritten on every edit
 into unreadable merge conflicts. A one-line-per-task list keeps a conflict
 scoped to the task that actually changed.
 
-- **Statistics — per-user statistics on the profile** · `statistics-profile/` · interactive · complexity:4 · READY
 - **Calendar — activity state-change notifications** · `calendar-notifications/` · interactive · TODO: leftover from `role-gated-notification-settings/` REFINE — Quote Contest already broadcasts lifecycle to all active `user-confirmed`, ignoring each activity’s `role_restrictions`. Recipients must be the users authorized to *that* activity, not a type-level role list and not every confirmed user.
 - **Fanart — seed a report reason for the fanart moderation topic in production** · `fanart-report-prod-reason/` · interactive · complexity:2 · TODO
 - **Moderation — return the guard's refusal message to the report modal** · `moderation-report-guard-message/` · interactive · complexity:2 · TODO
@@ -44,6 +43,7 @@ scoped to the task that actually changed.
 
 ## Done
 
+- [`statistics-profile`](_done/statistics-profile.md) · « Statistiques » profile tab (confirmed viewers, hideable by the owner): six figures counted on read plus two cumulative comment charts in the theme accent; old per-user definitions removed
 - [`worktree-prepare-should-install-the-playwright-bro`](_done/worktree-prepare-should-install-the-playwright-bro.md) · `workspace.js` installs Chromium, re-syncs `vendor/` each run, seeds only a DB with no migrations table, refuses the main checkout; `pnpm run worktree:setup|teardown` run it in any worktree
 - [`choice-buttons-font-size`](_done/choice-buttons-font-size.md) · chapter-choice block buttons drop `text-sm` and inherit the chapter body font size (stored chapters pick it up when re-saved)
 - [`discord-fanart-sound-notification`](_done/discord-fanart-sound-notification.md) · sound fanarts get the opt-in « Partager sur Discord » checkbox and ticked published sounds join the Discord pending feed as link-only items (`kind`, no `imageUrl`)

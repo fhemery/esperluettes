@@ -15,6 +15,8 @@
 | `getAuthorIds(storyId)` | `int[]` of author user IDs |
 | `getStoryIdByChapterId(chapterId)` | Story ID for a chapter, or `null`; lets a caller authorize from a chapter ID without inferring the chapter→story relation itself |
 | `countAuthoredStories(userId)` | Count of stories where user is an author |
+| `getVisibleChaptersByAuthor(userId)` | `AuthoredChapterDto[]` (id, story id, word count; never the content) of the *counted chapters* of the stories the user (co-)authors — beta readers excluded. A counted chapter is published, not soft-deleted, in a non-deleted public or community story. Shown to **other members** on the profile Statistics tab: the filter must never widen, not even for the author |
+| `filterVisibleChapterIds(chapterIds)` | `int[]`: those ids that are counted chapters, same rule and same private query as above; `[]` without a query for `[]` |
 | `searchStories(query, viewerUserId, limit)` | Full-text title search returning `StorySearchResultDto[]` (max 25); applies the viewer's `hide-stories-with-tw` preference when `viewerUserId` is non-null |
 | `filterUsersWithAccessToStory(userIds, storyId)` | Filter to users who can access the story under current visibility |
 | `diffAccessForUsers(userIds, storyId, previousVisibility)` | Returns `['gained' => int[], 'lost' => int[]]` after a visibility change |
