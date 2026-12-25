@@ -12,6 +12,13 @@
 
 ## 0. Handoff
 
+### BUILD phase 3 → phase 4 (2026-12-27)
+
+- Routes use the activity **id** (`{activity}`), as Secret Gift. A non-confirmed user is stopped by `role:user-confirmed` (redirect) before the controller; the 404 (type, `role_restrictions`) and 403 (window) checks are in the controller, in that order.
+- The page component loads only the viewer's own participant row; `participantsForManagers()` (admin list, phase 4) is not written yet.
+- Availability is trimmed, stored raw and printed escaped with `whitespace-pre-line`.
+- Test helpers `joinCollaborativeStory()` and `collaborativeStoryParticipantRow()` are in the folder's `helpers.php`.
+
 ### BUILD phase 2 → next (2026-12-27)
 
 - When both the removal checkbox and a picked account are posted, removal wins (rule 1 order).
@@ -243,7 +250,7 @@ Integration tests through the routes, with real users of each role, in `app/Doma
 |---|-------|------|------------|--------|
 | 1 | Activity type, settings and sign-up deadline | S | — | DONE |
 | 2 | « Le Jardin » designation and base story — **risky** | M | 1 | DONE |
-| 3 | Sign-up and availability | M | 1 | TODO |
+| 3 | Sign-up and availability | M | 1 | DONE |
 | 4 | Story and participants on screen, e2e fixtures, docs | M | 2, 3 | TODO |
 
 No checkpoint row: no existing code is reshaped.
@@ -421,3 +428,4 @@ A2 and A4–A9, A11–A13, A17 and A18 now apply to the later slices and are res
 
 - Phase 1 DONE: type, settings table, deadline config, page, 11 tests in `Tests/Feature/CollaborativeStory`; gate green.
 - Phase 2 DONE: designation + base story rules in `CollaborativeStoryConfigService::saveSettings()`, panel fields, 16 tests in `BaseStoryConfigTest`; gate green.
+- Phase 3 DONE: participants table, `CollaborativeStoryParticipantService`, controller + routes, listener, page sign-up block; 3 test files (`EnrolmentTest`, `EnrolmentPageTest`, `ParticipantCleanupTest`); gate green.

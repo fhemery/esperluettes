@@ -4,6 +4,10 @@ declare(strict_types=1);
 
 namespace App\Domains\Calendar\Private\Activities\CollaborativeStory;
 
+use App\Domains\Auth\Public\Events\UserDeactivated;
+use App\Domains\Auth\Public\Events\UserDeleted;
+use App\Domains\Calendar\Private\Activities\CollaborativeStory\Listeners\RemoveParticipantOnUserRemoved;
+use App\Domains\Events\Public\Api\EventBus;
 use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\ServiceProvider;
 
@@ -16,8 +20,28 @@ class CollaborativeStoryServiceProvider extends ServiceProvider
         $this->loadViewsFrom($base . '/Resources/views', 'collaborative-story');
         $this->loadTranslationsFrom($base . '/Resources/lang', 'collaborative-story');
         $this->loadMigrationsFrom($base . '/Database/Migrations');
+        $this->loadRoutesFrom($base . '/Http/routes.php');
 
         Blade::componentNamespace('App\\Domains\\Calendar\\Private\\Activities\\CollaborativeStory\\View\\Components', 'collaborative-story');
         Blade::anonymousComponentPath($base . '/Resources/views/components', 'collaborative-story');
+
+        $this->registerEventListeners();
+    }
+
+    /** Resolved when an event fires, not at boot (as in SecretGiftServiceProvider). */
+    private function registerEventListeners(): void
+    {
+        /** @var EventBus $eventBus */
+        $eventBus = app(EventBus::class);
+
+        $eventBus->subscribe(
+            UserDeleted::class,
+            static fn (UserDeleted $event) => app(RemoveParticipantOnUserRemoved::class)->handle($event),
+        );
+
+        $eventBus->subscribe(
+            UserDeactivated::class,
+            static fn (UserDeactivated $event) => app(RemoveParticipantOnUserRemoved::class)->handle($event),
+        );
     }
 }

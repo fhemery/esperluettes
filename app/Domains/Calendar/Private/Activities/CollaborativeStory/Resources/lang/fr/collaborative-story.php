@@ -6,6 +6,27 @@ return [
     'registration_open_until' => 'Les inscriptions sont ouvertes jusqu\'au :date.',
     'registration_closed' => 'Les inscriptions sont closes.',
 
+    'enrolment' => [
+        'confirmed_only' => 'L\'inscription est réservée aux membres confirmés.',
+        'join_title' => 'S\'inscrire',
+        'availability_label' => 'Vos disponibilités',
+        'availability_hint' => 'Dites-nous quand vous pouvez écrire. Seuls vous et l\'équipe d\'animation les voyez.',
+        'join_button' => 'S\'inscrire',
+        'save_button' => 'Enregistrer mes disponibilités',
+        'leave_button' => 'Me désinscrire',
+        'read_only' => 'Les inscriptions sont closes : vos disponibilités ne peuvent plus être modifiées.',
+        'leave_confirm_title' => 'Se désinscrire ?',
+        'leave_confirm_body' => 'Vos disponibilités seront supprimées.',
+        'leave_confirm_cancel' => 'Annuler',
+        'leave_confirm_confirm' => 'Me désinscrire',
+    ],
+
+    'flash' => [
+        'joined' => 'Vous êtes inscrit·e.',
+        'saved' => 'Vos disponibilités sont enregistrées.',
+        'left' => 'Vous êtes désinscrit·e.',
+    ],
+
     'config' => [
         'section_title' => 'Écriture collaborative',
         'registration_ends_at' => 'Fin des inscriptions',
@@ -30,6 +51,8 @@ return [
     ],
 
     'validation' => [
+        'availability_required' => 'Indiquez vos disponibilités.',
+        'availability_max' => 'Vos disponibilités ne peuvent pas dépasser 1000 caractères.',
         'garden_too_many' => 'Un seul compte peut être désigné « Le Jardin ».',
         'garden_not_allowed' => 'Seuls les administrateurs peuvent désigner le compte « Le Jardin ».',
         'garden_unknown' => 'Ce compte n\'existe pas ou est désactivé.',

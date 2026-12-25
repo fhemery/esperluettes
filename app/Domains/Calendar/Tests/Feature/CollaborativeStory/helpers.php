@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Domains\Calendar\Private\Activities\CollaborativeStory\CollaborativeStoryRegistration;
+use App\Domains\Calendar\Private\Activities\CollaborativeStory\Models\CollaborativeStoryParticipant;
 use App\Domains\Calendar\Private\Activities\CollaborativeStory\Models\CollaborativeStorySettings;
 use App\Domains\Calendar\Private\Models\Activity;
 use Tests\TestCase;
@@ -71,4 +72,23 @@ function updateCollaborativeStory(TestCase $t, object $cs, $actor, array $config
             'registration_ends_at' => $cs->settings->registration_ends_at->format('Y-m-d\TH:i'),
         ], $config),
     ], $extra));
+}
+
+/** Sign `$userId` up to a collaborative-story activity, bypassing the routes. */
+function joinCollaborativeStory(int $activityId, int $userId, string $availability = 'Les soirs de semaine.'): CollaborativeStoryParticipant
+{
+    return CollaborativeStoryParticipant::create([
+        'activity_id' => $activityId,
+        'user_id' => $userId,
+        'availability' => $availability,
+    ]);
+}
+
+/** The participant row of `$userId` on the activity, if any. */
+function collaborativeStoryParticipantRow(int $activityId, int $userId): ?CollaborativeStoryParticipant
+{
+    return CollaborativeStoryParticipant::query()
+        ->where('activity_id', $activityId)
+        ->where('user_id', $userId)
+        ->first();
 }
