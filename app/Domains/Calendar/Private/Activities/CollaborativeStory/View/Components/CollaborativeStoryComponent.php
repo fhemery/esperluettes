@@ -9,6 +9,7 @@ use App\Domains\Auth\Public\Api\Roles;
 use App\Domains\Calendar\Private\Activities\CollaborativeStory\Services\CollaborativeStoryConfigService;
 use App\Domains\Calendar\Private\Activities\CollaborativeStory\Services\CollaborativeStoryParticipantService;
 use App\Domains\Calendar\Private\Models\Activity;
+use App\Domains\Story\Public\Api\StoryPublicApi;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\View\Component;
@@ -20,13 +21,31 @@ class CollaborativeStoryComponent extends Component
         private readonly CollaborativeStoryConfigService $configService,
         private readonly CollaborativeStoryParticipantService $participants,
         private readonly AuthPublicApi $auth,
+        private readonly StoryPublicApi $stories,
     ) {}
 
     public function render(): View
     {
         $userId = (int) Auth::id();
+        $settings = $this->configService->settingsFor($this->activity->id);
+
+        // linked | to_be_announced | unavailable. The story is only handed to the
+        // view when the viewer may read it: a private title never reaches Blade.
+        $storyState = 'to_be_announced';
+        $story = null;
+        if ($settings?->base_story_id !== null) {
+            $found = $this->configService->baseStoryFor($settings);
+            if ($found === null) {
+                $storyState = 'unavailable';
+            } elseif ($this->stories->canRead($userId > 0 ? $userId : null, $found->id)) {
+                $storyState = 'linked';
+                $story = $found;
+            }
+        }
 
         return view('collaborative-story::components.collaborative-story', [
+            'storyState' => $storyState,
+            'story' => $story,
             'activity' => $this->activity,
             'registrationOpen' => $this->configService->isRegistrationOpen($this->activity),
             'registrationEndsAt' => $this->configService->settingsFor($this->activity->id)?->registration_ends_at,

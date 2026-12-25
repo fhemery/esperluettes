@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Domains\Calendar\Private\Activities\CollaborativeStory\Services;
 
 use App\Domains\Calendar\Private\Activities\CollaborativeStory\Models\CollaborativeStoryParticipant;
+use App\Domains\Shared\Contracts\ProfilePublicApi;
+use App\Domains\Shared\Dto\ProfileDto;
 
 /**
  * A member's own sign-up to a collaborative-story activity. Availability is
@@ -12,6 +14,8 @@ use App\Domains\Calendar\Private\Activities\CollaborativeStory\Models\Collaborat
  */
 class CollaborativeStoryParticipantService
 {
+    public function __construct(private readonly ProfilePublicApi $profiles) {}
+
     public function participantFor(int $activityId, int $userId): ?CollaborativeStoryParticipant
     {
         return CollaborativeStoryParticipant::query()
@@ -40,6 +44,31 @@ class CollaborativeStoryParticipantService
             ->where('activity_id', $activityId)
             ->where('user_id', $userId)
             ->delete();
+    }
+
+    /**
+     * Every sign-up of an activity with its owner's profile, sorted by pseudonym.
+     * The only method returning other people's availability: the admin panel
+     * calls it. Profiles come from one batched lookup; a sign-up whose account
+     * has no public profile (deactivated) is left out.
+     *
+     * @return list<array{profile: ProfileDto, availability: string}>
+     */
+    public function participantsForManagers(int $activityId): array
+    {
+        $rows = CollaborativeStoryParticipant::query()->where('activity_id', $activityId)->get();
+        if ($rows->isEmpty()) {
+            return [];
+        }
+
+        $profiles = $this->profiles->getPublicProfiles($rows->pluck('user_id')->all());
+
+        return $rows
+            ->filter(fn ($row) => isset($profiles[$row->user_id]))
+            ->map(fn ($row) => ['profile' => $profiles[$row->user_id], 'availability' => (string) $row->availability])
+            ->sortBy(fn (array $entry) => mb_strtolower($entry['profile']->display_name))
+            ->values()
+            ->all();
     }
 
     /** Every sign-up of a user who was deactivated or deleted. */

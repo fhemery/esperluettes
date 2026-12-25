@@ -12,6 +12,13 @@
 
 ## 0. Handoff
 
+### BUILD phase 4 → WRAP (2026-12-27)
+
+- Phase 4 changed `CollaborativeStoryParticipantService`: it now takes `ProfilePublicApi`.
+- The page hands the view the story only when `canRead()` is true, so a private title never reaches Blade.
+- Participants whose account has no public profile (deactivated) are left out of the admin list.
+- The seeder attaches `histoire-e2e-1` (author) and designates `author` as « Le Jardin »; no Playwright spec was written (VERIFY checklist §3.2 remains manual).
+
 ### BUILD phase 3 → phase 4 (2026-12-27)
 
 - Routes use the activity **id** (`{activity}`), as Secret Gift. A non-confirmed user is stopped by `role:user-confirmed` (redirect) before the controller; the 404 (type, `role_restrictions`) and 403 (window) checks are in the controller, in that order.
@@ -251,7 +258,7 @@ Integration tests through the routes, with real users of each role, in `app/Doma
 | 1 | Activity type, settings and sign-up deadline | S | — | DONE |
 | 2 | « Le Jardin » designation and base story — **risky** | M | 1 | DONE |
 | 3 | Sign-up and availability | M | 1 | DONE |
-| 4 | Story and participants on screen, e2e fixtures, docs | M | 2, 3 | TODO |
+| 4 | Story and participants on screen, e2e fixtures, docs | M | 2, 3 | DONE |
 
 No checkpoint row: no existing code is reshaped.
 
@@ -429,3 +436,4 @@ A2 and A4–A9, A11–A13, A17 and A18 now apply to the later slices and are res
 - Phase 1 DONE: type, settings table, deadline config, page, 11 tests in `Tests/Feature/CollaborativeStory`; gate green.
 - Phase 2 DONE: designation + base story rules in `CollaborativeStoryConfigService::saveSettings()`, panel fields, 16 tests in `BaseStoryConfigTest`; gate green.
 - Phase 3 DONE: participants table, `CollaborativeStoryParticipantService`, controller + routes, listener, page sign-up block; 3 test files (`EnrolmentTest`, `EnrolmentPageTest`, `ParticipantCleanupTest`); gate green.
+- Phase 4 DONE: story block (linked / to be announced / unavailable), `participantsForManagers()` + admin participant list, `E2eCollaborativeStorySeeder` + `COLLABORATIVE_STORIES` fixtures, type README, Calendar README/AGENTS, root AGENTS; `ParticipantListTest`, `E2eSeederTest`, 4 page tests; gate green.

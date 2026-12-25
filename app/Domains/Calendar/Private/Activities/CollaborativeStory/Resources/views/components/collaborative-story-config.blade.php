@@ -108,3 +108,36 @@
         <x-shared::input-error :messages="$errors->get('collaborative_story.base_story_id')" class="mt-1" />
     </div>
 </div>
+
+@if($activity)
+    {{-- Edit only. Pushed after the activity form: the list needs no form of its own,
+         but this keeps it out of the submitted fields. Availability is escaped. --}}
+    @php
+        $participantList = app(\App\Domains\Calendar\Private\Activities\CollaborativeStory\Services\CollaborativeStoryParticipantService::class)
+            ->participantsForManagers($activity->id);
+    @endphp
+    @push('activity-config-extras')
+        <div class="surface-bg p-6 rounded-lg flex flex-col gap-4 max-w-3xl" data-testid="cs-participants">
+            <h2 class="text-base font-semibold">{{ __('collaborative-story::collaborative-story.config.participants_title') }}</h2>
+
+            @if($participantList === [])
+                <p class="text-sm text-fg/70">{{ __('collaborative-story::collaborative-story.config.participants_empty') }}</p>
+            @else
+                <p class="text-sm text-fg/70">
+                    {{ __('collaborative-story::collaborative-story.config.participants_count', ['count' => count($participantList)]) }}
+                </p>
+                <ul class="flex flex-col gap-4">
+                    @foreach($participantList as $entry)
+                        <li class="flex flex-col gap-1">
+                            <span class="flex items-center gap-2">
+                                <x-shared::avatar :url="$entry['profile']->avatar_url" :name="$entry['profile']->display_name" size="sm" />
+                                <span class="text-sm font-medium">{{ $entry['profile']->display_name }}</span>
+                            </span>
+                            <p class="text-sm whitespace-pre-line break-words">{{ $entry['availability'] }}</p>
+                        </li>
+                    @endforeach
+                </ul>
+            @endif
+        </div>
+    @endpush
+@endif

@@ -6,6 +6,12 @@ return [
     'registration_open_until' => 'Les inscriptions sont ouvertes jusqu\'au :date.',
     'registration_closed' => 'Les inscriptions sont closes.',
 
+    'story' => [
+        'title' => 'L\'histoire',
+        'to_be_announced' => 'L\'histoire sera annoncée prochainement.',
+        'unavailable' => 'Cette histoire n\'est plus disponible.',
+    ],
+
     'enrolment' => [
         'confirmed_only' => 'L\'inscription est réservée aux membres confirmés.',
         'join_title' => 'S\'inscrire',
@@ -47,6 +53,9 @@ return [
         'base_story_group_garden' => 'Histoires du compte « Le Jardin »',
         'base_story_deleted_option' => 'Histoire supprimée',
         'base_story_private' => 'Cette histoire est privée : les participants ne pourront pas la lire.',
+        'participants_title' => 'Inscrits',
+        'participants_empty' => 'Personne ne s\'est encore inscrit.',
+        'participants_count' => ':count inscrit·e(s)',
         'base_story_deleted' => 'L\'histoire de base a été supprimée. Choisissez-en une autre ou videz le champ.',
     ],
 

@@ -10,6 +10,7 @@
  *   app/Domains/News/Database/Seeders/E2eNewsSeeder.php
  *   app/Domains/Calendar/Database/Seeders/E2eCalendarSeeder.php
  *   app/Domains/Calendar/Database/Seeders/E2eSecretGiftSeeder.php
+ *   app/Domains/Calendar/Database/Seeders/E2eCollaborativeStorySeeder.php
  *   app/Domains/Statistics/Database/Seeders/E2eStatisticsSeeder.php
  *
  * Specs must read fixtures from here rather than hard-coding slugs, so that a
@@ -277,6 +278,26 @@ export const GIFTS = {
   restricted: { slug: 'cadeau-surprise-reserve', name: 'Cadeau surprise — réservé' },
   /** Ended: `author` gave `confirmed` the fixture sound and image below — the reveal. */
   ended: { slug: 'cadeau-surprise-termine', name: 'Cadeau surprise — terminé' },
+} as const;
+
+/**
+ * The four *Écriture collaborative* activities, written by
+ * `app/Domains/Calendar/Database/Seeders/E2eCollaborativeStorySeeder.php`.
+ * `author` is designated « Le Jardin »; their public story is the base story.
+ */
+export const COLLABORATIVE_STORIES = {
+  /** Open, `confirmed` not signed up: the join form. */
+  open: { slug: 'ecriture-collaborative-ouverte', name: 'Écriture collaborative — inscriptions ouvertes' },
+  /** Open, `confirmed` signed up: edit form and withdrawal. */
+  joined: { slug: 'ecriture-collaborative-inscrit', name: 'Écriture collaborative — déjà inscrit' },
+  /** Deadline passed, `confirmed` signed up: read-only. */
+  closed: { slug: 'ecriture-collaborative-close', name: 'Écriture collaborative — inscriptions closes' },
+  /** Open, no story attached: « to be announced ». */
+  noStory: { slug: 'ecriture-collaborative-sans-histoire', name: 'Écriture collaborative — histoire à annoncer' },
+  /** Title of the base story on the first three. */
+  baseStoryTitle: 'Histoire E2E',
+  confirmedAvailability: 'Plutôt le soir',
+  authorAvailability: 'Disponible le week-end',
 } as const;
 
 /**

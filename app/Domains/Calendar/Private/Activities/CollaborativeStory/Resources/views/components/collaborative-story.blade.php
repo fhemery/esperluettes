@@ -1,5 +1,7 @@
 @php
     /** @var \App\Domains\Calendar\Private\Models\Activity $activity */
+    /** @var string $storyState */
+    /** @var ?\App\Domains\Story\Public\Contracts\StorySummaryDto $story */
     /** @var bool $registrationOpen */
     /** @var ?\Illuminate\Support\Carbon $registrationEndsAt */
     /** @var bool $isConfirmed */
@@ -8,6 +10,19 @@
 @endphp
 
 <div class="collaborative-story-activity flex flex-col gap-6">
+    {{-- Story block. A story the viewer cannot read arrives as null: only its
+         absence is shown, never its title. --}}
+    <div class="surface-read p-6 rounded-lg flex flex-col gap-2" data-testid="cs-story">
+        <h3 class="text-lg font-bold">{{ __($lang . 'story.title') }}</h3>
+        @if($storyState === 'linked')
+            <a href="{{ route('stories.show', ['slug' => $story->slug]) }}" class="underline" data-testid="cs-story-link">{{ $story->title }}</a>
+        @elseif($storyState === 'unavailable')
+            <p data-testid="cs-story-unavailable">{{ __($lang . 'story.unavailable') }}</p>
+        @else
+            <p data-testid="cs-story-tba">{{ __($lang . 'story.to_be_announced') }}</p>
+        @endif
+    </div>
+
     <div class="surface-read p-6 rounded-lg flex flex-col gap-2" data-testid="cs-registration">
         @if($registrationOpen)
             <p>{{ __($lang . 'registration_open_until', ['date' => $registrationEndsAt->isoFormat('LLL')]) }}</p>
