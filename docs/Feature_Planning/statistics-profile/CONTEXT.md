@@ -36,6 +36,11 @@
 - The chapter comment policy allows one root comment per member per chapter. Fixtures that give a member two roots on one chapter get "Comment not allowed".
 - Extra test `never loads chapter content` (query log) proves the "no `content`/`content_blocks`" acceptance.
 
+### BUILD phase 2 → next (2026-12-25)
+
+- `MemberStatisticsService::forMember()` makes exactly 4 queries: chapters, received per day, written per day, filter of the commented chapter ids. `MemberStatistics` and the service are in `Private/Support` and `Private/Services`.
+- Authors cannot post root comments on their own chapters (policy), so tests that need an own root re-author a comment by update. Series run from the first day to today (or to the last day if later), 48 buckets, cumulative.
+
 ## 1. Functional spec
 
 > REFINE. **What** the feature does, never **how**. Everything here is either

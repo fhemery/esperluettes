@@ -82,6 +82,8 @@ The listener resolves affected statistics through `StatisticRegistry::getListene
 
 **Support calculators are shared, not duplicated.** Story lifecycle delta parsing lives in `StoryContentDeltaCalculator`; comment parsing in `CommentDeltaCalculator`. New story- or comment-derived statistics should extend these rather than re-parse event payloads.
 
+**`MemberStatisticsService::forMember()` counts on read, stores nothing.** It combines Story's counted chapters with Comment's daily counts (four queries whatever the volume) and never touches `StatisticRegistry` or the statistics tables. It takes no viewer: figures are identical for everyone; visibility is the tab's job.
+
 ## Registry integrations
 
 - **AdminNavigationRegistry** (`Administration` domain) — registers the `statistics` nav group and `/admin/statistics` page for `admin` and `tech-admin` roles.
