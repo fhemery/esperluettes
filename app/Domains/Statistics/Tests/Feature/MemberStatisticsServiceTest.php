@@ -197,6 +197,106 @@ describe('MemberStatisticsService', function () {
             ->and(memberStats($carol->id)->totalCommentsWritten)->toBe(0);
     });
 
+    it('keeps counting a comment emptied by moderation', function () {
+        $alice = alice($this);
+        $bob = bob($this);
+        $carol = carol($this);
+        $story = publicStory('Pub', $alice->id);
+        $chapter = createPublishedChapter($this, $story, $alice);
+        $root = commentAs($this, $bob, $chapter);
+        $reply = commentAs($this, $carol, $chapter, $root);
+
+        app(CommentService::class)->emptyContentByModeration($root);
+        app(CommentService::class)->emptyContentByModeration($reply);
+
+        $b = memberStats($bob->id);
+        expect(memberStats($alice->id)->rootCommentsReceived)->toBe(1)
+            ->and(lastOf(memberStats($alice->id)->receivedSeries))->toBe(1.0)
+            ->and($b->rootCommentsWritten)->toBe(1)
+            ->and($b->totalCommentsWritten)->toBe(1)
+            ->and(memberStats($carol->id)->totalCommentsWritten)->toBe(1);
+    });
+
+    it('does not change any figure when a story switches between public and community', function () {
+        $alice = alice($this);
+        $bob = bob($this);
+        $story = publicStory('Pub', $alice->id);
+        $chapter = createPublishedChapter($this, $story, $alice, ['content' => '<p>one two</p>']);
+        $root = commentAs($this, $bob, $chapter);
+        commentAs($this, $alice, $chapter, $root);
+
+        $alicePublic = memberStats($alice->id);
+        $bobPublic = memberStats($bob->id);
+        expect($alicePublic->stories)->toBe(1)->and($bobPublic->rootCommentsWritten)->toBe(1);
+
+        setStoryVisibility($story->id, 'community');
+        expect(memberStats($alice->id))->toEqual($alicePublic)
+            ->and(memberStats($bob->id))->toEqual($bobPublic);
+
+        setStoryVisibility($story->id, 'public');
+        expect(memberStats($alice->id))->toEqual($alicePublic)
+            ->and(memberStats($bob->id))->toEqual($bobPublic);
+    });
+
+    it('follows a chapter unpublished by moderation', function () {
+        $alice = alice($this);
+        $bob = bob($this);
+        $story = publicStory('Pub', $alice->id);
+        $chapter = createPublishedChapter($this, $story, $alice, ['content' => '<p>one two</p>']);
+        commentAs($this, $bob, $chapter);
+
+        app(\App\Domains\Story\Private\Services\ChapterService::class)->unpublishBySlug($chapter->slug);
+
+        $a = memberStats($alice->id);
+        $b = memberStats($bob->id);
+        expect($a->stories)->toBe(0)->and($a->chapters)->toBe(0)->and($a->words)->toBe(0)
+            ->and($a->rootCommentsReceived)->toBe(0)
+            ->and($b->rootCommentsWritten)->toBe(0)->and($b->writtenSeries)->toBe([]);
+    });
+
+    it('follows a story made private by moderation', function () {
+        $alice = alice($this);
+        $bob = bob($this);
+        $story = publicStory('Pub', $alice->id);
+        $chapter = createPublishedChapter($this, $story, $alice, ['content' => '<p>one two</p>']);
+        commentAs($this, $bob, $chapter);
+
+        app(\App\Domains\Story\Private\Services\StoryService::class)->makePrivate($story->slug);
+
+        $a = memberStats($alice->id);
+        $b = memberStats($bob->id);
+        expect($a->stories)->toBe(0)->and($a->chapters)->toBe(0)->and($a->words)->toBe(0)
+            ->and($a->rootCommentsReceived)->toBe(0)
+            ->and($b->rootCommentsWritten)->toBe(0)->and($b->totalCommentsWritten)->toBe(0);
+    });
+
+    it('drops commenters\' comments on stories of a deactivated author with no other active author, and restores them', function () {
+        $alice = alice($this);
+        $bob = bob($this);
+        $carol = carol($this);
+        $solo = publicStory('Solo', $alice->id);
+        $shared = publicStory('Shared', $alice->id);
+        addCollaborator($shared->id, $carol->id, 'author');
+        $soloChapter = createPublishedChapter($this, $solo, $alice);
+        $sharedChapter = createPublishedChapter($this, $shared, $alice);
+        commentAs($this, $bob, $soloChapter);
+        commentAs($this, $bob, $sharedChapter);
+
+        expect(memberStats($bob->id)->rootCommentsWritten)->toBe(2);
+
+        deactivateUser($alice->fresh());
+        $b = memberStats($bob->id);
+        expect($b->rootCommentsWritten)->toBe(1)->and($b->totalCommentsWritten)->toBe(1)
+            ->and(lastOf($b->writtenSeries))->toBe(1.0)
+            ->and(memberStats($carol->id)->stories)->toBe(1)
+            ->and(memberStats($carol->id)->rootCommentsReceived)->toBe(1);
+
+        app(\App\Domains\Auth\Private\Services\UserService::class)->activateUser($alice->fresh());
+        $b = memberStats($bob->id);
+        expect($b->rootCommentsWritten)->toBe(2)->and($b->totalCommentsWritten)->toBe(2)
+            ->and(memberStats($alice->id)->stories)->toBe(2);
+    });
+
     it('follows deactivation, reactivation and deletion of a commenter', function () {
         $alice = alice($this);
         $bob = bob($this);
