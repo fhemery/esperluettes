@@ -39,6 +39,7 @@ scoped to the task that actually changed.
 - **Shared — dim accent headings in dark mode** · `shared-dark-heading-contrast/` · interactive · TODO
 - **Notification — load-more through fetchFragment** · `notification-load-more-fetch-fragment/` · interactive · TODO
 - **News/static pages sounds — verify Range seeking and upload limits in production** · `news-sound-production-check/` · interactive · TODO
+- **Build must run Docker / fresh-worktree criteria instead of leaving them to verify** · `build-must-run-docker-fresh-worktree-criteria-inst/` · interactive · TODO
 
 ## Done
 
