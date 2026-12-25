@@ -103,8 +103,9 @@ free offset from 10 (so `:90`, `:5183`, `:8090`, `:3316` for the first),
 `.env.e2e` pointed at the shifted e2e port (and hidden from `git status`),
 `vendor/` synced with `composer.lock` on every run, through the `sail-8.4/app` image (no PHP on the host),
 `pnpm install`, the Playwright Chromium (`pnpm run e2e:setup`, nothing downloaded when
-it is there), `sail up -d`, and a fresh database migrated and seeded. A
-restart keeps the ports. `workspace.js teardown` stops the stack and drops its
+it is there), `sail up -d`, and the database migrated and seeded only when it has no
+migrations table (`migrate:status` fails): a stopped or downed stack keeps its
+data. A restart keeps the ports. `workspace.js teardown` stops the stack and drops its
 volume before the worktree is removed. Both refuse the main checkout (exit 1).
 `pnpm run worktree:setup` and `worktree:teardown` run the same two commands in the
 current worktree, for any worktree not made by Takt.

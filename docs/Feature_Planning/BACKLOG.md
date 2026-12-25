@@ -39,10 +39,10 @@ scoped to the task that actually changed.
 - **Shared — dim accent headings in dark mode** · `shared-dark-heading-contrast/` · interactive · TODO
 - **Notification — load-more through fetchFragment** · `notification-load-more-fetch-fragment/` · interactive · TODO
 - **News/static pages sounds — verify Range seeking and upload limits in production** · `news-sound-production-check/` · interactive · TODO
-- **Worktree setup — Playwright browser, up-to-date PHP packages, one command for any worktree** · `worktree-prepare-should-install-the-playwright-bro/` · auto · complexity:3 · READY
 
 ## Done
 
+- [`worktree-prepare-should-install-the-playwright-bro`](_done/worktree-prepare-should-install-the-playwright-bro.md) · `workspace.js` installs Chromium, re-syncs `vendor/` each run, seeds only a DB with no migrations table, refuses the main checkout; `pnpm run worktree:setup|teardown` run it in any worktree
 - [`choice-buttons-font-size`](_done/choice-buttons-font-size.md) · chapter-choice block buttons drop `text-sm` and inherit the chapter body font size (stored chapters pick it up when re-saved)
 - [`discord-fanart-sound-notification`](_done/discord-fanart-sound-notification.md) · sound fanarts get the opt-in « Partager sur Discord » checkbox and ticked published sounds join the Discord pending feed as link-only items (`kind`, no `imageUrl`)
 
