@@ -5,6 +5,7 @@ namespace App\Domains\Comment\Public\Api;
 
 use App\Domains\Comment\Public\Api\Contracts\CommentListDto;
 use App\Domains\Comment\Public\Api\Contracts\CommentDto;
+use App\Domains\Comment\Public\Api\Contracts\CommentDailyCountDto;
 use App\Domains\Comment\Public\Api\Contracts\CommentUiConfigDto;
 use App\Domains\Comment\Public\Api\Contracts\CommentToCreateDto;
 use App\Domains\Comment\Private\Mappers\CommentDtoMapper;
@@ -367,6 +368,28 @@ class CommentPublicApi
             $result[$entityId] = CommentDto::fromModel($model, $profile);
         }
         return $result;
+    }
+
+    /**
+     * A member's comments per entity and day (UTC `Y-m-d`), soft-deleted excluded.
+     * System-level read: no viewer access check.
+     * @return CommentDailyCountDto[] one per entity and day, ascending by day
+     */
+    public function getDailyCountsByAuthor(string $entityType, int $authorId): array
+    {
+        return $this->service->getDailyCountsByAuthor($entityType, $authorId);
+    }
+
+    /**
+     * Root comments per day (UTC `Y-m-d`) on the given entities, by a known author
+     * other than $excludedAuthorId; replies and soft-deleted excluded.
+     * System-level read: no viewer access check.
+     * @param int[] $entityIds
+     * @return array<string, int> day => count, ascending
+     */
+    public function getDailyRootCountsOn(string $entityType, array $entityIds, int $excludedAuthorId): array
+    {
+        return $this->service->getDailyRootCountsOn($entityType, $entityIds, $excludedAuthorId);
     }
 }
 

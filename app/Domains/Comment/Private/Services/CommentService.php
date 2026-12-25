@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace App\Domains\Comment\Private\Services;
 
 use App\Domains\Comment\Private\Repositories\CommentRepository;
+use App\Domains\Comment\Public\Api\Contracts\CommentDailyCountDto;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Collection;
 use App\Domains\Comment\Private\Models\Comment;
@@ -213,5 +214,23 @@ class CommentService
     public function getRootCommentsByAuthorAndEntities(string $entityType, int $authorId, array $entityIds): array
     {
         return $this->repository->getRootCommentsByAuthorAndEntities($entityType, $authorId, $entityIds);
+    }
+
+    /** @return CommentDailyCountDto[] ascending by day */
+    public function getDailyCountsByAuthor(string $entityType, int $authorId): array
+    {
+        return array_map(
+            fn (array $row) => new CommentDailyCountDto($row['entity_id'], $row['day'], $row['roots'], $row['total']),
+            $this->repository->getDailyCountsByAuthor($entityType, $authorId),
+        );
+    }
+
+    /**
+     * @param int[] $entityIds
+     * @return array<string, int> day => root comments by anyone but $excludedAuthorId
+     */
+    public function getDailyRootCountsOn(string $entityType, array $entityIds, int $excludedAuthorId): array
+    {
+        return $this->repository->getDailyRootCountsOn($entityType, $entityIds, $excludedAuthorId);
     }
 }

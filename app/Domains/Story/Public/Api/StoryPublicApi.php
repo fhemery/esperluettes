@@ -15,6 +15,7 @@ use App\Domains\Story\Private\Services\StoryAccessService;
 use App\Domains\Story\Private\Models\Story;
 use App\Domains\Story\Private\Support\GetStoryOptions;
 use App\Domains\Story\Private\Support\StoryFilterAndPagination;
+use App\Domains\Story\Public\Contracts\AuthoredChapterDto;
 use App\Domains\Story\Public\Contracts\StoryChapterDto;
 use App\Domains\Story\Public\Contracts\StorySummaryDto;
 use App\Domains\Story\Public\Contracts\UserStoryListItemDto;
@@ -251,6 +252,26 @@ class StoryPublicApi
     public function getStoryIdByChapterId(int $chapterId): ?int
     {
         return $this->chapterService->getStoryIdByChapterId($chapterId);
+    }
+
+    /**
+     * Counted chapters (published, in a live public or community story) of the
+     * stories the user currently (co-)authors. Beta readers are not authors.
+     *
+     * @return AuthoredChapterDto[]
+     */
+    public function getVisibleChaptersByAuthor(int $userId): array
+    {
+        return $this->chapterService->getVisibleChaptersByAuthor($userId);
+    }
+
+    /**
+     * @param int[] $chapterIds
+     * @return int[] those that are counted chapters
+     */
+    public function filterVisibleChapterIds(array $chapterIds): array
+    {
+        return $this->chapterService->filterVisibleChapterIds($chapterIds);
     }
 
     public function countAuthoredStories(int $userId): int

@@ -28,6 +28,14 @@
 - Verified trap for phase 4: `line-chart` without a `recent` prop emits `data-recent-points='[]'`, and `charts.js` defaults to the "recent" range on a page without the range switch, so the chart would be blank.
 - Complexity 4, five phases, no split: phases 1 and 2 show nothing by themselves.
 
+### BUILD phase 1 → next (2026-12-25)
+
+- The two Comment reads are system reads: unlike most of `CommentPublicApi`, they skip `checkAccess()` and need no logged-in user. Phase 2 can call them from a profile visited by anyone the tab allows.
+- `getDailyCountsByAuthor()` returns rows ordered by day then entity id. `getDailyRootCountsOn()` returns days in ascending order, with no zero days.
+- Annotations live in `comment_annotations`, not `comments`, so A20 needed no filter.
+- The chapter comment policy allows one root comment per member per chapter. Fixtures that give a member two roots on one chapter get "Comment not allowed".
+- Extra test `never loads chapter content` (query log) proves the "no `content`/`content_blocks`" acceptance.
+
 ## 1. Functional spec
 
 > REFINE. **What** the feature does, never **how**. Everything here is either

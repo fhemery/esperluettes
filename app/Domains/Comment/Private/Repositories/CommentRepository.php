@@ -261,4 +261,54 @@ class CommentRepository
         }
         return $result;
     }
+
+    /**
+     * A member's comments per entity and day, soft-deleted excluded.
+     * @return array<int, array{entity_id: int, day: string, roots: int, total: int}> ascending by day
+     */
+    public function getDailyCountsByAuthor(string $entityType, int $authorId): array
+    {
+        return Comment::query()
+            ->where('commentable_type', $entityType)
+            ->where('author_id', $authorId)
+            ->selectRaw('commentable_id, DATE(created_at) as day, COUNT(*) as total, SUM(CASE WHEN parent_comment_id IS NULL THEN 1 ELSE 0 END) as roots')
+            ->groupBy('commentable_id', 'day')
+            ->orderBy('day')
+            ->orderBy('commentable_id')
+            ->toBase()
+            ->get()
+            ->map(fn ($row) => [
+                'entity_id' => (int) $row->commentable_id,
+                'day' => (string) $row->day,
+                'roots' => (int) $row->roots,
+                'total' => (int) $row->total,
+            ])
+            ->all();
+    }
+
+    /**
+     * Root comments per day on the given entities by a known author other than $excludedAuthorId,
+     * soft-deleted excluded.
+     * @param int[] $entityIds
+     * @return array<string, int> day => count, ascending
+     */
+    public function getDailyRootCountsOn(string $entityType, array $entityIds, int $excludedAuthorId): array
+    {
+        if ($entityIds === []) {
+            return [];
+        }
+
+        return Comment::query()
+            ->where('commentable_type', $entityType)
+            ->whereIn('commentable_id', $entityIds)
+            ->whereNull('parent_comment_id')
+            ->whereNotNull('author_id')
+            ->where('author_id', '!=', $excludedAuthorId)
+            ->selectRaw('DATE(created_at) as day, COUNT(*) as total')
+            ->groupBy('day')
+            ->orderBy('day')
+            ->pluck('total', 'day')
+            ->map(fn ($total) => (int) $total)
+            ->all();
+    }
 }
