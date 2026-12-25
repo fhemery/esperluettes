@@ -45,6 +45,13 @@ function initLineChart(canvas, data, options = {}) {
                 type: 'time',
                 min: options.rangeMin ?? undefined,
                 max: options.rangeMax ?? undefined,
+                // Daily data: never let Chart.js pick hours for a short range.
+                time: {
+                    minUnit: 'day',
+                    displayFormats: {
+                        day: 'd MMM',
+                    },
+                },
                 adapters: {
                     date: {
                         locale: dateLocale,

@@ -1,5 +1,6 @@
 import { describe, it, expect, afterEach, vi } from 'vitest';
 import { Chart } from 'chart.js';
+import { format } from 'date-fns';
 import {
     currentMode,
     currentRange,
@@ -236,6 +237,14 @@ describe('statistics charts — profile tab charts', () => {
 
         expect(chart.config.data.datasets[0].data).toHaveLength(2);
         expect(chart.config.options.scales.x.min).toBe('2026-09-07');
+    });
+
+    it('labels a short range by day in French, never by hour', () => {
+        const chart = mountOne('Short', { cumulative: true, rangeMin: '2026-12-22', rangeMax: '2026-12-25', locale: 'fr' });
+        const { time, adapters } = chart.config.options.scales.x;
+
+        expect(time.minUnit).toBe('day');
+        expect(format(new Date(2026, 11, 22), time.displayFormats.day, { locale: adapters.date.locale })).toBe('22 déc.');
     });
 
     it('resolves a theme variable to the line and fill colours', () => {
