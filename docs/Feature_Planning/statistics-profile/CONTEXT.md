@@ -49,6 +49,12 @@
 - The figures render through `x-statistics::digit` with `data-raw-value`; tests read that attribute, not the formatted text. The component has no chart yet: phase 4 adds them below the figures grid in `profile-tab.blade.php`.
 - The phase-3 test asserts `assertDontSee('Total commentaires')`, so that string survives in `app/Domains/Statistics` in that test file only.
 
+### BUILD phase 4 → next (2026-12-25)
+
+- `resolveCssVars()` is applied in `mountLineChartContainer()` only (via `resolveColorOptions`); multi-line charts are untouched. The empty-recent-set rule uses `?.length` for both `recentPoints` and each series item.
+- The chart wrapper gets `role="img"` and `aria-label` through `line-chart`'s `$attributes` (null when the series is empty, so Blade omits them); `line-chart.blade.php` is unchanged.
+- `charts.js` is loaded with `@once` + `@push('scripts')` from the component; it mounts itself on load. Only VERIFY sees the drawn charts.
+
 ## 1. Functional spec
 
 > REFINE. **What** the feature does, never **how**. Everything here is either

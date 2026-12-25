@@ -209,3 +209,53 @@ describe('statistics charts — weekly mode', () => {
         expect(chartOf('Z').config.data.datasets[0].data).toHaveLength(1);
     });
 });
+
+describe('statistics charts — profile tab charts', () => {
+    afterEach(() => {
+        vi.restoreAllMocks();
+        document.documentElement.style.cssText = '';
+        document.body.innerHTML = '';
+    });
+
+    const chartOf = (label) => Object.values(Chart.instances)
+        .find((chart) => chart.config.data.datasets[0]?.label === label);
+
+    const mountOne = (label, options) => {
+        vi.spyOn(console, 'error').mockImplementation(() => {});
+        const points = JSON.stringify([{ x: '2026-09-07', value: 1, cumulativeValue: 1 }, { x: '2026-09-08', value: 1, cumulativeValue: 2 }]);
+        document.body.innerHTML = `<div data-statistics-line-chart data-label="${label}" data-points='${points}'
+            data-weekly-points='[]' data-recent-points='[]' data-recent-weekly-points='[]'
+            data-options='${JSON.stringify(options)}'><canvas></canvas></div>`;
+        window.StatisticsCharts.mountAll();
+
+        return chartOf(label);
+    };
+
+    it('plots the full series when the recent set is empty and the page has no range switch', () => {
+        const chart = mountOne('NoSwitch', { cumulative: true, rangeMin: '2026-09-07', rangeMax: '2026-09-08' });
+
+        expect(chart.config.data.datasets[0].data).toHaveLength(2);
+        expect(chart.config.options.scales.x.min).toBe('2026-09-07');
+    });
+
+    it('resolves a theme variable to the line and fill colours', () => {
+        document.documentElement.style.setProperty('--color-accent', '164 52 92');
+        const chart = mountOne('Themed', {
+            cumulative: true,
+            color: 'rgb(var(--color-accent))',
+            backgroundColor: 'rgba(var(--color-accent), 0.1)',
+        });
+        const [dataset] = chart.config.data.datasets;
+
+        expect(dataset.borderColor).toBe('rgb(164, 52, 92)');
+        expect(dataset.backgroundColor).toBe('rgba(164, 52, 92, 0.1)');
+    });
+
+    it('leaves a plain rgb colour unchanged', () => {
+        const chart = mountOne('Plain', { cumulative: true, color: 'rgb(1, 2, 3)', backgroundColor: 'rgba(1, 2, 3, 0.1)' });
+        const [dataset] = chart.config.data.datasets;
+
+        expect(dataset.borderColor).toBe('rgb(1, 2, 3)');
+        expect(dataset.backgroundColor).toBe('rgba(1, 2, 3, 0.1)');
+    });
+});

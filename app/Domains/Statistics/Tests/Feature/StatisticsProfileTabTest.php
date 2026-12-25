@@ -206,3 +206,77 @@ describe('Statistics profile tab', function () {
             ->and($keys)->toContain('fanarts');
     });
 });
+
+describe('Statistics profile tab charts', function () {
+    /** The decoded data-points / data-options of each mounted line chart, in page order. */
+    $charts = function (string $html): array {
+        $dom = new DOMDocument();
+        @$dom->loadHTML('<?xml encoding="utf-8"?>' . $html);
+        $out = [];
+        foreach ((new DOMXPath($dom))->query('//*[@data-statistics-line-chart]') as $node) {
+            $out[] = [
+                'points' => json_decode($node->getAttribute('data-points'), true),
+                'options' => json_decode($node->getAttribute('data-options'), true),
+                'recent' => json_decode($node->getAttribute('data-recent-points'), true),
+                'label' => $node->getAttribute('aria-label'),
+                'role' => $node->getAttribute('role'),
+            ];
+        }
+
+        return $out;
+    };
+
+    it('ships one series per chart, ending at the current figure', function () use ($charts) {
+        [$author] = seedStatisticsAuthor($this);
+
+        $html = $this->actingAs(carol($this))->get(statisticsTabUrl($author))->assertOk()->getContent();
+        $found = $charts($html);
+
+        expect($found)->toHaveCount(2)
+            ->and(end($found[0]['points'])['cumulativeValue'])->toBe((int) statisticsFigure($html, 'stat-comments-written'))
+            ->and(end($found[1]['points'])['cumulativeValue'])->toBe((int) statisticsFigure($html, 'stat-comments-received'))
+            ->and($found[0]['recent'])->toBe([]);
+    });
+
+    it('puts the written chart before the received one, both in the theme accent colour', function () use ($charts) {
+        [$author] = seedStatisticsAuthor($this);
+
+        $html = $this->actingAs(carol($this))->get(statisticsTabUrl($author))->assertOk()->getContent();
+
+        expect(strpos($html, 'Commentaires écrits dans le temps'))
+            ->toBeLessThan(strpos($html, 'Commentaires reçus dans le temps'));
+        foreach ($charts($html) as $chart) {
+            expect($chart['options']['color'])->toBe('rgb(var(--color-accent))')
+                ->and($chart['options']['backgroundColor'])->toBe('rgba(var(--color-accent), 0.1)')
+                ->and($chart['options']['cumulative'])->toBeTrue();
+        }
+    });
+
+    it('shows the empty state for a chart without comments', function () use ($charts) {
+        $author = alice($this);
+        $commenter = bob($this);
+        $viewer = carol($this);
+        $story = publicStory('Solo', $author->id);
+        $chapter = createPublishedChapter($this, $story, $author);
+        $this->actingAs($commenter);
+        createComment('chapter', $chapter->id, generateDummyText(150));
+        auth()->logout();
+
+        $html = $this->actingAs($viewer)->get(statisticsTabUrl($commenter))->assertOk()->getContent();
+
+        expect($charts($html))->toHaveCount(1)
+            ->and(substr_count($html, 'Aucune donnée disponible'))->toBe(1);
+    });
+
+    it('gives each chart a text alternative', function () use ($charts) {
+        [$author] = seedStatisticsAuthor($this);
+
+        $html = $this->actingAs(carol($this))->get(statisticsTabUrl($author))->assertOk()->getContent();
+        $found = $charts($html);
+
+        expect($found[0]['role'])->toBe('img')
+            ->and($found[0]['label'])->toBe('Commentaires écrits dans le temps : 1 au total')
+            ->and($found[1]['role'])->toBe('img')
+            ->and($found[1]['label'])->toBe('Commentaires reçus dans le temps : 1 au total');
+    });
+});

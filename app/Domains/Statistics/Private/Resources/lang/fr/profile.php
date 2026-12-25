@@ -12,4 +12,5 @@ return [
     'root_comments_received' => 'Commentaires reçus',
     'comments_written_over_time' => 'Commentaires écrits dans le temps',
     'comments_received_over_time' => 'Commentaires reçus dans le temps',
+    'chart_summary' => ':title : :total au total',
 ];
