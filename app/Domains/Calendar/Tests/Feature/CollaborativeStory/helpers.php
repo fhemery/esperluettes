@@ -37,3 +37,38 @@ function createCollaborativeStory(TestCase $t, array $overrides = [], array $set
         'settings' => $settingsRow,
     ];
 }
+
+/** The activity create form payload for a collaborative-story activity. */
+function collaborativeStoryFormPayload(array $overrides = [], array $config = []): array
+{
+    return array_merge([
+        'name' => 'Écriture collaborative',
+        'activity_type' => CollaborativeStoryRegistration::ACTIVITY_TYPE,
+        'preview_starts_at' => '2026-09-01T10:00',
+        'active_starts_at' => '2026-10-01T10:00',
+        'active_ends_at' => '2026-10-15T10:00',
+        'collaborative_story' => array_merge([
+            'registration_ends_at' => '2026-09-20T10:00',
+        ], $config),
+    ], $overrides);
+}
+
+/**
+ * Submit the activity edit form for `$cs` (from createCollaborativeStory) as
+ * `$actor`, keeping its dates and deadline; `$config` adds panel fields and
+ * `$extra` top-level fields such as `target_users`.
+ */
+function updateCollaborativeStory(TestCase $t, object $cs, $actor, array $config = [], array $extra = [])
+{
+    $activity = $cs->activity->fresh();
+
+    return $t->actingAs($actor)->put(route('calendar.admin.activities.update', $activity), array_merge([
+        'name' => $activity->name,
+        'preview_starts_at' => $activity->preview_starts_at?->format('Y-m-d\TH:i'),
+        'active_starts_at' => $activity->active_starts_at?->format('Y-m-d\TH:i'),
+        'active_ends_at' => $activity->active_ends_at?->format('Y-m-d\TH:i'),
+        'collaborative_story' => array_merge([
+            'registration_ends_at' => $cs->settings->registration_ends_at->format('Y-m-d\TH:i'),
+        ], $config),
+    ], $extra));
+}

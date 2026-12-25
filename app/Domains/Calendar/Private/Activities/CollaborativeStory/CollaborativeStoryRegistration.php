@@ -7,6 +7,7 @@ namespace App\Domains\Calendar\Private\Activities\CollaborativeStory;
 use App\Domains\Calendar\Private\Activities\CollaborativeStory\Services\CollaborativeStoryConfigService;
 use App\Domains\Calendar\Private\Support\DateOrderRule;
 use App\Domains\Calendar\Public\Api\ActivityRegistrationInterface;
+use Illuminate\Support\Facades\Auth;
 
 class CollaborativeStoryRegistration implements ActivityRegistrationInterface
 {
@@ -45,6 +46,11 @@ class CollaborativeStoryRegistration implements ActivityRegistrationInterface
                     'collaborative-story::collaborative-story.validation.registration_ends_after_activity_end',
                 ),
             ],
+            self::CONFIG_KEY . '.base_story_id' => ['nullable', 'integer'],
+            self::CONFIG_KEY . '.clear_garden' => ['nullable', 'boolean'],
+            // Posted by the profile picker of the designation field.
+            'target_users' => ['nullable', 'array'],
+            'target_users.*' => ['integer'],
         ];
     }
 
@@ -58,7 +64,9 @@ class CollaborativeStoryRegistration implements ActivityRegistrationInterface
 
         app(CollaborativeStoryConfigService::class)->saveSettings(
             $activityId,
-            $config['registration_ends_at'],
+            (int) Auth::id(),
+            $config,
+            $validated['target_users'] ?? [],
         );
     }
 }

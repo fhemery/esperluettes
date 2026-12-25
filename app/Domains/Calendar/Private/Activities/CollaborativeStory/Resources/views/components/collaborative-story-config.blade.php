@@ -10,6 +10,22 @@
         'collaborative_story.registration_ends_at',
         $settings?->registration_ends_at?->format('Y-m-d\TH:i') ?? '',
     );
+
+    $mayDesignate = $configService->mayDesignateGarden();
+    $gardenId = $settings?->garden_user_id;
+    $gardenProfile = $gardenId !== null
+        ? app(\App\Domains\Shared\Contracts\ProfilePublicApi::class)->getPublicProfile($gardenId)
+        : null;
+
+    // The story list follows the *saved* designation.
+    $selectable = $configService->selectableStories($settings, (int) auth()->id());
+    $baseStoryId = $settings?->base_story_id;
+    $baseStory = $configService->baseStoryFor($settings);
+    $selectedStoryId = (string) old('collaborative_story.base_story_id', $baseStoryId ?? '');
+
+    // The attached story stays listed even when this gestionnaire could not pick it.
+    $offeredIds = array_map(fn ($s) => $s->id, array_merge($selectable['own'], $selectable['garden']));
+    $attachedOutsideLists = $baseStoryId !== null && ! in_array($baseStoryId, $offeredIds, true);
 @endphp
 
 {{-- No HTML `required` here: every type's panel is rendered, hidden, in the create form. --}}
@@ -24,5 +40,71 @@
         <x-shared::datetime-local-input id="cs_registration_ends_at" name="collaborative_story[registration_ends_at]"
             class="mt-1 block w-full" :value="$registrationEndsAt" />
         <x-shared::input-error :messages="$errors->get('collaborative_story.registration_ends_at')" class="mt-1" />
+    </div>
+
+    <div class="flex flex-col gap-2" data-testid="cs-garden-field">
+        <span class="text-sm font-medium">{{ __('collaborative-story::collaborative-story.config.garden_label') }}</span>
+        <p class="text-sm">
+            @if($gardenId === null)
+                {{ __('collaborative-story::collaborative-story.config.garden_none') }}
+            @elseif($gardenProfile === null)
+                {{ __('collaborative-story::collaborative-story.config.garden_missing') }}
+            @else
+                {{ __('collaborative-story::collaborative-story.config.garden_current', ['name' => $gardenProfile->display_name]) }}
+            @endif
+        </p>
+
+        @if($mayDesignate)
+            <p class="text-xs text-fg/60">{{ __('collaborative-story::collaborative-story.config.garden_pick_hint') }}</p>
+            {{-- Always empty at load: nothing picked keeps the current account. --}}
+            <div class="max-w-md">
+                <x-profile::profile-and-role-picker :profiles-only="true" />
+            </div>
+            @if($gardenId !== null)
+                <label class="inline-flex items-center gap-2 text-sm">
+                    <input type="checkbox" name="collaborative_story[clear_garden]" value="1"
+                        @checked(old('collaborative_story.clear_garden')) />
+                    {{ __('collaborative-story::collaborative-story.config.garden_clear') }}
+                </label>
+            @endif
+            <p class="text-xs text-fg/60">{{ __('collaborative-story::collaborative-story.config.garden_save_hint') }}</p>
+        @endif
+        <x-shared::input-error :messages="$errors->get('target_users')" class="mt-1" />
+    </div>
+
+    <div class="max-w-md">
+        <x-shared::input-label for="cs_base_story_id">
+            {{ __('collaborative-story::collaborative-story.config.base_story_label') }}
+        </x-shared::input-label>
+        <p class="text-xs text-fg/60">{{ __('collaborative-story::collaborative-story.config.base_story_hint') }}</p>
+        <select id="cs_base_story_id" name="collaborative_story[base_story_id]"
+            class="mt-1 block w-full rounded-md border-border bg-surface-read text-on-surface">
+            <option value="">{{ __('collaborative-story::collaborative-story.config.base_story_none') }}</option>
+            @if($attachedOutsideLists)
+                <option value="{{ $baseStoryId }}" @selected($selectedStoryId === (string) $baseStoryId)>
+                    {{ $baseStory?->title ?? __('collaborative-story::collaborative-story.config.base_story_deleted_option') }}
+                </option>
+            @endif
+            @if($selectable['own'] !== [])
+                <optgroup label="{{ __('collaborative-story::collaborative-story.config.base_story_group_own') }}">
+                    @foreach($selectable['own'] as $story)
+                        <option value="{{ $story->id }}" @selected($selectedStoryId === (string) $story->id)>{{ $story->title }}</option>
+                    @endforeach
+                </optgroup>
+            @endif
+            @if($selectable['garden'] !== [])
+                <optgroup label="{{ __('collaborative-story::collaborative-story.config.base_story_group_garden') }}">
+                    @foreach($selectable['garden'] as $story)
+                        <option value="{{ $story->id }}" @selected($selectedStoryId === (string) $story->id)>{{ $story->title }}</option>
+                    @endforeach
+                </optgroup>
+            @endif
+        </select>
+        @if($baseStoryId !== null && $baseStory === null)
+            <p class="mt-1 text-sm text-error" data-testid="cs-base-story-deleted">{{ __('collaborative-story::collaborative-story.config.base_story_deleted') }}</p>
+        @elseif($baseStory?->visibility === 'private')
+            <p class="mt-1 text-sm text-warning" data-testid="cs-base-story-private">{{ __('collaborative-story::collaborative-story.config.base_story_private') }}</p>
+        @endif
+        <x-shared::input-error :messages="$errors->get('collaborative_story.base_story_id')" class="mt-1" />
     </div>
 </div>

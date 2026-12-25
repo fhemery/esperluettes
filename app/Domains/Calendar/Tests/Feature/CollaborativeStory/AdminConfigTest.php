@@ -2,7 +2,6 @@
 
 declare(strict_types=1);
 
-use App\Domains\Calendar\Private\Activities\CollaborativeStory\CollaborativeStoryRegistration;
 use App\Domains\Calendar\Private\Activities\CollaborativeStory\Models\CollaborativeStorySettings;
 use App\Domains\Calendar\Private\Activities\SecretGift\Models\SecretGiftSettings;
 use App\Domains\Calendar\Private\Activities\SecretGift\SecretGiftRegistration;
@@ -11,20 +10,6 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
 uses(TestCase::class, RefreshDatabase::class);
-
-function collaborativeStoryFormPayload(array $overrides = [], array $config = []): array
-{
-    return array_merge([
-        'name' => 'Écriture collaborative',
-        'activity_type' => CollaborativeStoryRegistration::ACTIVITY_TYPE,
-        'preview_starts_at' => '2026-09-01T10:00',
-        'active_starts_at' => '2026-10-01T10:00',
-        'active_ends_at' => '2026-10-15T10:00',
-        'collaborative_story' => array_merge([
-            'registration_ends_at' => '2026-09-20T10:00',
-        ], $config),
-    ], $overrides);
-}
 
 describe('Collaborative story admin configuration', function () {
 

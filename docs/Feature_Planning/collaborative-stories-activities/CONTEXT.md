@@ -12,6 +12,12 @@
 
 ## 0. Handoff
 
+### BUILD phase 2 → next (2026-12-27)
+
+- When both the removal checkbox and a picked account are posted, removal wins (rule 1 order).
+- An attached story outside both lists (deleted, or the designation was removed since) is a top-level `<option>` labelled by title or « Histoire supprimée », so a resubmit keeps it unchanged.
+- `collaborativeStoryFormPayload()` moved from `AdminConfigTest` into `Tests/Feature/CollaborativeStory/helpers.php`, next to the new `updateCollaborativeStory()`.
+
 ### BUILD phase 1 → phase 2 (2026-12-27)
 
 - Deadline is bounded by `active_ends_at` (plan), not `active_starts_at` as in Secret Gift; sign-up is open in preview and active.
@@ -236,7 +242,7 @@ Integration tests through the routes, with real users of each role, in `app/Doma
 | # | Phase | Size | Depends on | Status |
 |---|-------|------|------------|--------|
 | 1 | Activity type, settings and sign-up deadline | S | — | DONE |
-| 2 | « Le Jardin » designation and base story — **risky** | M | 1 | TODO |
+| 2 | « Le Jardin » designation and base story — **risky** | M | 1 | DONE |
 | 3 | Sign-up and availability | M | 1 | TODO |
 | 4 | Story and participants on screen, e2e fixtures, docs | M | 2, 3 | TODO |
 
@@ -414,3 +420,4 @@ A2 and A4–A9, A11–A13, A17 and A18 now apply to the later slices and are res
 ## 5. Build & verify log
 
 - Phase 1 DONE: type, settings table, deadline config, page, 11 tests in `Tests/Feature/CollaborativeStory`; gate green.
+- Phase 2 DONE: designation + base story rules in `CollaborativeStoryConfigService::saveSettings()`, panel fields, 16 tests in `BaseStoryConfigTest`; gate green.
