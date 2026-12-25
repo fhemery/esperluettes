@@ -10,6 +10,11 @@ allowBuilds:
 # installed (pnpm 12 defaults to 24 h). See docs/adr/0001-use-pnpm.md.
 minimumReleaseAge: 2880
 
+# archiver > readdir-glob 3 stays on minimatch 10 (GHSA-g3hv-75wg-m249,
+# GHSA-c859-jr93-m5j4). Remove once archiver brings minimatch >= 11.0.8 itself.
+overrides:
+  "readdir-glob>minimatch": ^11.0.8
+
 audit:
   ignore:
     # Quill XSS via HTML export (low). No fixed release exists; the exported
