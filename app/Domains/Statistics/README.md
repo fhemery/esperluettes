@@ -2,7 +2,7 @@
 
 Centralized infrastructure for computing, storing, and displaying aggregate metrics across the platform. Statistics are **precomputed asynchronously** from domain events so page loads never run expensive counts or aggregations. The domain owns both computation and display: other domains embed Blade components rather than calling a public API.
 
-**Two halves.** Global figures are precomputed from events (below). A member's own figures, shown on the profile's *Statistiques* tab, are **counted on read** by `MemberStatisticsService` and stored nowhere (see "Member statistics"). The older per-user definitions `UserTotalStories`, `UserTotalChapters` and `UserTotalWords` are still computed but read by nothing, and count differently from the tab.
+**Two halves.** Global figures are precomputed from events (below). A member's own figures, shown on the profile's *Statistiques* tab, are **counted on read** by `MemberStatisticsService` and stored nowhere (see "Member statistics"). No statistic definition is per member.
 
 **Open risks.** `DECIMAL(20,4)` may be overkill for counts (`BIGINT` would do), and recompute assumes today's event payloads — there is no answer for backfilling across a changed event shape.
 
@@ -25,21 +25,20 @@ Centralized infrastructure for computing, storing, and displaying aggregate metr
 
 ### Statistic keys and scopes
 
-Each statistic has a stable string key following `{scope}.{metric}` (e.g. `global.total_users`, `user.total_words`). A **scope** identifies who or what the value applies to:
+Each statistic has a stable string key following `{scope}.{metric}` (e.g. `global.total_users`). A **scope** identifies who or what the value applies to:
 
 | Scope type | `scope_id` | Example |
 |------------|------------|---------|
 | `global` | `null` | Platform-wide totals |
-| `user` | user ID | Per-author metrics |
 
-Additional scope types (e.g. `story`) are supported by the schema but not yet used in Phase 1.
+The tables keep generic `scope_type` / `scope_id` columns, so other scopes (e.g. `user`, `story`) are possible, but no statistic uses them today: member figures are counted on read (see "Member statistics"). A scoped definition added later must clear its own rows on recompute — `recompute()` without a scope ID clears only the `scope_id IS NULL` rows.
 
 ### Snapshots vs time-series
 
 - **Snapshots** hold the current computed value for a `(statistic_key, scope_type, scope_id)` tuple.
 - **Time-series** hold daily data points with optional `cumulative_value` for charting trends.
 
-Time-series rows are created lazily: a user's stats only exist once an event affecting that user has been processed (or after an explicit recompute). Missing data is represented as `null`; UI components render a placeholder (`—`) rather than zero.
+Time-series rows are created lazily: a statistic's rows only exist once an event affecting it has been processed (or after an explicit recompute). Missing data is represented as `null`; UI components render a placeholder (`—`) rather than zero.
 
 ### StatisticDefinition plugin pattern
 
@@ -77,10 +76,6 @@ Unlike Notification or Comment, Statistics deliberately exposes **no query API**
 
 Counts are maintained incrementally from domain events (`UserRegistered`, `ChapterCreated`, `CommentPosted`, etc.) rather than by querying source tables on each page view. Full recomputes replay the Events domain audit log, so statistics stay consistent with historical activity even when incremental updates were missed.
 
-### Multi-author story metrics
-
-Chapter and word counts for user-scoped statistics attribute deltas to **all authors** of a story (via `StoryPublicApi::getAuthorIds()`). A co-authored story increments each author's stats equally. Global-scoped variants aggregate a single platform-wide delta.
-
 ### Queued listener
 
 `UpdateStatisticsOnEvent` implements `ShouldQueue`, so statistic updates run asynchronously and do not block the HTTP request that emitted the event. Ensure a queue worker is running in environments where stats must stay current.
@@ -99,15 +94,7 @@ Chapter and word counts for user-scoped statistics attribute deltas to **all aut
 | `global.total_root_comments` | `Comment.Posted` (root only) | Planned |
 | `global.total_quotes` | `Quote.ChapterPassageQuoted`, `Quote.ChapterPassageQuoteDeleted`, `Quote.UserQuotesRemoved`, `Quote.UserQuotesRestored` | Implemented |
 
-### Per-user statistics
-
-| Key | Events | Display | Status |
-|-----|--------|---------|--------|
-| `user.total_stories` | `Story.StoryCreated`, `Story.StoryDeleted` | None (unused) | Implemented |
-| `user.total_chapters` | Chapter/story lifecycle events | None (unused) | Implemented |
-| `user.total_words` | Chapter/story lifecycle events | None (unused) | Implemented |
-
-These count drafts and private stories and credit a story to its creator only; the profile tab does not read them (see "Member statistics"). No per-user comment definition exists: the tab counts comments on read.
+There is no per-user statistic definition: a member's figures are counted on read (see "Member statistics").
 
 ## Display components
 
@@ -126,20 +113,20 @@ Admin page: `/admin/statistics` (roles: `admin`, `tech-admin`), registered in `A
 
 ## Adding a new statistic
 
-1. Create a class implementing `StatisticDefinition` in `Private/Definitions/{Global|User}/`.
+1. Create a class implementing `StatisticDefinition` in `Private/Definitions/Global/`.
 2. Declare `listensTo()` using event **name strings** (e.g. `UserRegistered::name()`).
 3. Implement `computeDelta()` returning `[scopeId => delta]` or `null` when the event is irrelevant.
 4. Implement `recompute()` — use the `RecomputesStatisticFromEvents` trait when replay-from-events is sufficient; delegate delta logic to a support class (see `StoryContentDeltaCalculator`, `CommentDeltaCalculator`) when multiple statistics share event parsing rules. A statistic may instead rebuild from its owner's public API when stored events are incomplete (see `TotalQuotesStatistic`).
 5. Register the class in `StatisticsServiceProvider::registerStatistics()`.
 6. If the statistic listens to new event types, add them to `registerEventListeners()` in the same provider.
-7. Backfill: `./vendor/bin/sail artisan statistics:compute {key}` (add `--scope-id=` for user-scoped stats).
+7. Backfill: `./vendor/bin/sail artisan statistics:compute {key}`.
 
 ## Cross-domain delegation
 
 | Concern | Delegated to | Why |
 |---------|--------------|-----|
 | Event emission and replay | **Events** (`EventBus`, `EventPublicApi`) | Single audit log; statistics rebuild by replaying stored events |
-| Author resolution for story metrics | **Story** (`StoryPublicApi::getAuthorIds()`) | Statistics must not query Story tables directly |
+| Story content counts | **Story** events (`StoryCreated`, `ChapterCreated`, …) | Statistics must not query Story tables directly |
 | Comment counting rules | **Comment** events (`CommentPosted`) | Delta logic uses event payload, not Comment models |
 | User lifecycle counts | **Auth** events (`UserRegistered`, `UserDeleted`) | User table is owned by Auth |
 | Quote counts | **Quote** events (incl. count-carrying `UserQuotesRemoved` / `UserQuotesRestored`) and `QuotePublicApi::getDailyNetChanges()` for recompute | Quote counts affected rows inside its own lifecycle listeners, so Statistics never listens to Auth for quotes nor races Quote's cascade |
@@ -162,9 +149,8 @@ Global admin statistics remain visible to administrators regardless.
 ## Console commands
 
 ```bash
-# Recompute one statistic (optionally for a specific user scope)
+# Recompute one statistic
 ./vendor/bin/sail artisan statistics:compute global.total_users
-./vendor/bin/sail artisan statistics:compute user.total_words --scope-id=123
 ```
 
 ## Testing

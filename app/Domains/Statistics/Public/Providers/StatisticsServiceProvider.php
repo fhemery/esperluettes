@@ -21,9 +21,6 @@ use App\Domains\Statistics\Private\Definitions\Global\TotalRootCommentsStatistic
 use App\Domains\Statistics\Private\Definitions\Global\TotalStoriesStatistic;
 use App\Domains\Statistics\Private\Definitions\Global\TotalUsersStatistic;
 use App\Domains\Statistics\Private\Definitions\Global\TotalWordsStatistic;
-use App\Domains\Statistics\Private\Definitions\User\UserTotalChaptersStatistic;
-use App\Domains\Statistics\Private\Definitions\User\UserTotalStoriesStatistic;
-use App\Domains\Statistics\Private\Definitions\User\UserTotalWordsStatistic;
 use App\Domains\Statistics\Private\Listeners\UpdateStatisticsOnEvent;
 use App\Domains\Statistics\Private\Services\StatisticComputeService;
 use App\Domains\Statistics\Private\Services\StatisticQueryService;
@@ -154,9 +151,6 @@ class StatisticsServiceProvider extends ServiceProvider
         $registry->register(TotalCommentsStatistic::class);
         $registry->register(TotalRootCommentsStatistic::class);
         $registry->register(TotalQuotesStatistic::class);
-        $registry->register(UserTotalStoriesStatistic::class);
-        $registry->register(UserTotalChaptersStatistic::class);
-        $registry->register(UserTotalWordsStatistic::class);
     }
 
     private function registerEventListeners(): void

@@ -55,6 +55,12 @@
 - The chart wrapper gets `role="img"` and `aria-label` through `line-chart`'s `$attributes` (null when the series is empty, so Blade omits them); `line-chart.blade.php` is unchanged.
 - `charts.js` is loaded with `@once` + `@push('scripts')` from the component; it mounts itself on load. Only VERIFY sees the drawn charts.
 
+### BUILD phase 5 → next (2026-12-25)
+
+- `StoryContentDeltaCalculator` no longer takes `StoryPublicApi`; `StoryPublicApi::getAuthorIds()` is not used by Statistics any more. The `StatisticsPrivate → StoryPublic` edge stays, used by `MemberStatisticsService`.
+- `WeeklyTimeSeriesTest` still seeds a `scope_type = 'user'` row by hand to prove the query filters on scope; it tests the generic columns, not a removed definition, so it was left alone.
+- Release: the migration `2026_12_26_100000_delete_user_scoped_statistics` deletes the rows; its `down()` restores nothing.
+
 ## 1. Functional spec
 
 > REFINE. **What** the feature does, never **how**. Everything here is either

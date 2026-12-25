@@ -56,7 +56,7 @@ class TotalWordsStatistic implements StatisticDefinition
 
     public function computeDelta(DomainEvent $event): ?array
     {
-        return $this->deltaCalculator->forWords($event, self::scopeType());
+        return $this->deltaCalculator->forWords($event);
     }
 
     public static function label(): string

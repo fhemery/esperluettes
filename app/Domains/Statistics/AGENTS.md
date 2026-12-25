@@ -33,14 +33,14 @@ All subscriptions are registered in `StatisticsServiceProvider::registerEventLis
 
 | Event | Statistics affected |
 |-------|---------------------|
-| `Auth::UserRegistered` | `global.total_users`; user-scoped stats when applicable |
+| `Auth::UserRegistered` | `global.total_users` |
 | `Auth::UserDeleted` | `global.total_users` |
-| `Story::StoryCreated` | `global.total_stories`, `user.total_stories` |
-| `Story::StoryDeleted` | Story/chapter/word global and user stats |
-| `Story::ChapterCreated` | Chapter and word stats |
-| `Story::ChapterDeleted` | Chapter and word stats |
-| `Story::ChapterUpdated` | Word stats (delta from word count change) |
-| `Comment::Posted` | Comment global stats (planned); user comment stats (planned) |
+| `Story::StoryCreated` | `global.total_stories` |
+| `Story::StoryDeleted` | `global.total_stories`, `global.total_chapters`, `global.total_words` |
+| `Story::ChapterCreated` | `global.total_chapters`, `global.total_words` |
+| `Story::ChapterDeleted` | `global.total_chapters`, `global.total_words` |
+| `Story::ChapterUpdated` | `global.total_words` (delta from word count change) |
+| `Comment::Posted` | `global.total_comments`, `global.total_root_comments` |
 | `Quote::ChapterPassageQuoted` / `ChapterPassageQuoteDeleted` | `global.total_quotes` (+1 / −1) |
 | `Quote::UserQuotesRemoved` / `UserQuotesRestored` | `global.total_quotes` (−count / +count; deactivation, user deletion, reactivation) |
 
@@ -50,11 +50,11 @@ The listener resolves affected statistics through `StatisticRegistry::getListene
 
 **`computeDelta()` return shape.** Returns `[scopeId => delta]` or `null`. Global scope uses `null` as the array key (e.g. `[null => 1]`). The compute service normalizes falsy scope IDs to `null` before persistence.
 
-**Do not query source-domain tables from statistic definitions.** User counts come from Auth events; story author attribution goes through `StoryPublicApi::getAuthorIds()`. Direct Eloquent queries against other domains' tables violate architecture rules and will break under deptrac.
+**Do not query source-domain tables from statistic definitions.** User counts come from Auth events, story content counts from Story events. Direct Eloquent queries against other domains' tables violate architecture rules and will break under deptrac.
 
-**Multi-author stories duplicate user-scoped deltas.** `StoryContentDeltaCalculator::authorScopeMap()` returns one entry per author with the same delta. A chapter with two authors increments both users' chapter/word stats by the full amount.
+**Every definition is global.** The `scope_type` / `scope_id` columns are generic, but no statistic writes another scope; member figures are counted on read (`MemberStatisticsService`). `StoryContentDeltaCalculator` returns `[null => $delta]` or `null` only.
 
-**Empty author list returns `[]`, not `null`.** When `getAuthorIds()` returns no authors, `computeDelta()` yields an empty array. No snapshot update occurs — this is distinct from `null` (event not applicable).
+**Recompute without a scope clears only `scope_id IS NULL` rows.** A future scoped definition must clear its own rows before replaying, or it double-counts.
 
 **Recompute always clears first.** Both `RecomputesStatisticFromEvents` and inline recompute implementations delete existing snapshot and time-series rows for the target scope before replaying events. Do not skip the clear step — partial merges produce incorrect cumulative values.
 

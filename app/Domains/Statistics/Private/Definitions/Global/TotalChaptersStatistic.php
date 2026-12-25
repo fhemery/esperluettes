@@ -54,7 +54,7 @@ class TotalChaptersStatistic implements StatisticDefinition
 
     public function computeDelta(DomainEvent $event): ?array
     {
-        return $this->deltaCalculator->forChapters($event, self::scopeType());
+        return $this->deltaCalculator->forChapters($event);
     }
 
     public static function label(): string
