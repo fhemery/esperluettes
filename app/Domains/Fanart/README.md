@@ -12,7 +12,7 @@ Confirmed readers (« fanartistes ») submit images (jpg/png/webp, 2 Mo) and sou
 - **Fanartiste role**: lives here (`fanart_fanartists`), not in Story's collaborators; it grants no access to private stories. Readers may request it; an author accepts or declines (30-day cooldown after a decline).
 - **Visibility**: readers see published fanarts of published chapters on readable stories; authors and staff also see pending ones and unpublished chapters' fanarts. Chapters not yet read are collapsed behind a spoiler notice.
 - **Message to the authors**: a submitter may add an optional plain-text message (500 chars, not offered on author artworks). It is not stored on `fanarts`; it lives only in the authors' `fanart.submitted` notification, so deleting that notification loses it.
-- **Discord relay**: published images and sounds of public stories, opt-in at submission, exposed to the bot as feed items; images through signed, expiring image URLs, sounds as link-only notifications (no file URL).
+- **Discord relay**: published images and sounds of public and community stories, opt-in at submission, exposed to the bot as feed items; images through signed, expiring image URLs, sounds as link-only notifications (no file URL).
 
 ## Where it shows up
 

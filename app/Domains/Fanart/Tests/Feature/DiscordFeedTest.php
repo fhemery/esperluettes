@@ -49,19 +49,32 @@ it('lists published images with share_on_discord on public stories only', functi
     $response->assertJsonPath('pagination.total', 1);
 });
 
-it('excludes pending, community and private stories, and already-sent ones', function () {
+it('excludes pending, private stories, and already-sent ones, keeping community stories', function () {
     $author = alice($this);
     $public = publicStory('Publique', $author->id);
     $community = communityStory('Communaute', $author->id);
     $private = privateStory('Privee', $author->id);
 
     $kept = sharedImage(['story_id' => $public->id, 'user_id' => $author->id]);
+    $keptCommunity = sharedImage(['story_id' => $community->id, 'user_id' => $author->id]);
     sharedImage(['story_id' => $public->id, 'user_id' => $author->id, 'status' => FanartStatus::Pending, 'published_at' => null]);
     sharedImage(['story_id' => $public->id, 'user_id' => $author->id, 'discord_sent_at' => now()]);
-    sharedImage(['story_id' => $community->id, 'user_id' => $author->id]);
     sharedImage(['story_id' => $private->id, 'user_id' => $author->id]);
 
-    expect(collect(botGetPending($this)->assertOk()->json('data'))->pluck('id')->all())->toBe([$kept->id]);
+    expect(collect(botGetPending($this)->assertOk()->json('data'))->pluck('id')->all())
+        ->toEqualCanonicalizing([$kept->id, $keptCommunity->id]);
+});
+
+it('serves the signed image of a community story, and 404s for a private one', function () {
+    $author = alice($this);
+    $community = communityStory('Communaute', $author->id);
+    $private = privateStory('Privee', $author->id);
+    $inCommunity = sharedImage(['story_id' => $community->id, 'user_id' => $author->id]);
+    $inPrivate = sharedImage(['story_id' => $private->id, 'user_id' => $author->id]);
+    $url = fn (Fanart $fanart) => URL::temporarySignedRoute('fanart.discord-image', now()->addDay(), ['fanartId' => $fanart->id]);
+
+    $this->get($url($inCommunity))->assertOk();
+    $this->get($url($inPrivate))->assertNotFound();
 });
 
 it('includes author artworks that ticked the box', function () {
@@ -262,20 +275,24 @@ it('lists ticked published audio on public stories without an image url', functi
         ->and(json_encode($item))->not->toContain($audio->file_path);
 });
 
-it('excludes unticked, pending, sent, community and unpublished-chapter audio', function () {
+it('excludes unticked, pending, sent, private and unpublished-chapter audio, keeping community audio', function () {
     $author = alice($this);
     $public = publicStory('Publique', $author->id);
     $community = communityStory('Communaute', $author->id);
+    $private = privateStory('Privee', $author->id);
     $chapter = createPublishedChapter($this, $public, $author);
     $communityChapter = createPublishedChapter($this, $community, $author);
+    $privateChapter = createPublishedChapter($this, $private, $author);
     $kept = sharedAudio(['story_id' => $public->id, 'chapter_id' => $chapter->id]);
+    $keptCommunity = sharedAudio(['story_id' => $community->id, 'chapter_id' => $communityChapter->id]);
     sharedAudio(['story_id' => $public->id, 'chapter_id' => $chapter->id, 'share_on_discord' => false]);
     sharedAudio(['story_id' => $public->id, 'chapter_id' => $chapter->id, 'status' => FanartStatus::Pending, 'published_at' => null]);
     sharedAudio(['story_id' => $public->id, 'chapter_id' => $chapter->id, 'discord_sent_at' => now()]);
-    sharedAudio(['story_id' => $community->id, 'chapter_id' => $communityChapter->id]);
+    sharedAudio(['story_id' => $private->id, 'chapter_id' => $privateChapter->id]);
     sharedAudio(['story_id' => $public->id, 'chapter_id' => 999999]);
 
-    expect(collect(botGetPending($this)->assertOk()->json('data'))->pluck('id')->all())->toBe([$kept->id]);
+    expect(collect(botGetPending($this)->assertOk()->json('data'))->pluck('id')->all())
+        ->toEqualCanonicalizing([$kept->id, $keptCommunity->id]);
 });
 
 it('refuses the signed image route for audio', function () {

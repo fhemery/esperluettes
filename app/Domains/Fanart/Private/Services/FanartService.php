@@ -14,6 +14,7 @@ use App\Domains\Fanart\Private\Support\FanartViewer;
 use App\Domains\Media\Public\Api\MediaPublicApi;
 use App\Domains\Shared\Contracts\ProfilePublicApi;
 use App\Domains\Shared\Dto\ProfileDto;
+use App\Domains\Story\Public\Contracts\StoryVisibility;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Pagination\LengthAwarePaginator;
@@ -138,8 +139,8 @@ class FanartService
     }
 
     /**
-     * Published, opted-in images of public stories (and published chapters) that the Discord bot
-     * may relay. Readability is the guest's, so community and private stories never qualify.
+     * Published, opted-in images and sounds of public and community stories (and published chapters)
+     * that the Discord bot may relay. Private stories never qualify.
      */
     private function discordEligible(?int $onlyFanartId = null, array $kinds = [FanartKind::Image, FanartKind::Audio]): Builder
     {
@@ -156,7 +157,12 @@ class FanartService
             return $query->whereRaw('1 = 0');
         }
 
-        $readable = $this->stories->filterReadableStoryIds(null, $storyIds);
+        $readable = [];
+        foreach ($this->stories->getStoriesByIds($storyIds) as $storyId => $story) {
+            if (in_array($story->visibility, [StoryVisibility::PUBLIC, StoryVisibility::COMMUNITY], true)) {
+                $readable[] = $storyId;
+            }
+        }
         $publishedChapterIds = [];
         foreach ($this->stories->getChaptersForStories($readable) as $chapters) {
             array_push($publishedChapterIds, ...$this->publishedChapterIds($chapters));
