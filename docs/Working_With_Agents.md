@@ -87,8 +87,7 @@ Two agents can work the loop at the same time, each in its own git worktree.
 ```bash
 pnpm run worktree b           # ../esperluettes-b, on a new branch `b`
 cd ../esperluettes-b
-composer install && pnpm install
-./vendor/bin/sail up -d
+pnpm run worktree:setup       # vendor/, node_modules/, Chromium, assets, stack, database
 ```
 
 `pnpm run worktree` does the part that is easy to get wrong: it copies your
@@ -105,8 +104,15 @@ different directory gets its own containers, network and MySQL volume for free.
 PHP tests run on in-memory SQLite (`phpunit.xml`), so two gates never contend
 over a database either.
 
-`vendor/` and `node_modules/` are gitignored and must be installed per worktree.
-The Docker image is shared, so `sail up` does not rebuild it.
+`pnpm run worktree:setup` installs what is gitignored and per worktree: `vendor/`
+(through the `sail-8.4/app` image, so no PHP is needed on the host; it matches
+`composer.lock` on every run), `node_modules/`, the Playwright Chromium, the
+asset build; then it starts the stack and, the first time, migrates and seeds the
+database. Run it again after a pull: it keeps `.env`, the ports and the data.
+The Docker image is shared, so `sail up` does not rebuild it. It also works in
+a worktree made by an agent session (`.claude/worktrees/…`). It, like
+`worktree:teardown`, refuses to run in the main checkout (exit 1): it would
+reset your development database.
 
 ### Use it
 
@@ -142,8 +148,8 @@ git worktree remove ../esperluettes-b     # add --force if it has stray files
 git branch -d b                           # once merged
 ```
 
-Stop its containers first if they are up (`./vendor/bin/sail down` from inside
-it). Removing the directory by hand leaves a stale entry — `git worktree prune`
+Run `pnpm run worktree:teardown` inside it first: it stops the containers and
+drops the database volume of that worktree only. Removing the directory by hand leaves a stale entry — `git worktree prune`
 clears that.
 
 ### A trap worth knowing

@@ -4,11 +4,16 @@
   worktree (`.takt/worktrees/<unit>`), so the gate, the e2e suite and the
   visual verifier have a Sail instance of their own. See .agents/takt.md.
 
-  prepare   .env from the main checkout's, its ports shifted to a free offset
+  prepare   refuses the main checkout; .env from the main checkout's, its ports shifted to a free offset
             (kept on a resume); vendor/ through the Sail image (no PHP on the
-            host); node_modules/ and the asset build; `sail up -d`; a fresh
+            host); vendor/ re-synced with composer.lock on every run; node_modules/, the
+            Playwright Chromium (`pnpm run e2e:setup`, a no-op when present) and
+            the asset build; `sail up -d`; a fresh
             database migrated and seeded.
-  teardown  `sail down -v`: the containers and the volume of this worktree.
+  teardown  refuses the main checkout; `sail down -v`: the containers and the
+            volume of this worktree.
+
+  Also run by `pnpm run worktree:setup` / `worktree:teardown` in the current worktree.
 
   Exit 0: done; 1: not, the reason on the last line.
 */
@@ -57,7 +62,16 @@ async function freeOffset() {
   throw new Error(`no free port offset from ${FIRST_OFFSET} to ${LAST_OFFSET}`);
 }
 
-async function prepare(root) {
+// prepare can run migrate:fresh and teardown drops the volume: in the main
+// checkout that is the development database.
+function assertNotMain(root) {
+  if (fs.realpathSync(root) === fs.realpathSync(mainCheckout(root))) {
+    throw new Error(`${root} is the main checkout, not a worktree: this would reset your development database. Run it in a worktree.`);
+  }
+}
+
+export async function prepare(root) {
+  assertNotMain(root);
   const unit = process.env.TAKT_UNIT || path.basename(root);
   const sail = path.join(root, 'vendor', 'bin', 'sail');
 
@@ -70,19 +84,18 @@ async function prepare(root) {
     console.log(`workspace: ports shifted by ${offset} (app :${PORTS.APP_PORT + offset}, e2e :${PORTS.E2E_PORT + offset})`);
   }
 
-  if (!fs.existsSync(path.join(root, 'vendor', 'autoload.php'))) {
-    const cache = path.join(os.homedir(), '.cache', 'composer');
-    fs.mkdirSync(cache, { recursive: true });
-    run('docker', [
-      'run', '--rm', '--entrypoint', 'composer',
-      '-u', `${process.getuid()}:${process.getgid()}`,
-      '-e', 'COMPOSER_HOME=/tmp/composer', '-v', `${cache}:/tmp/composer/cache`,
-      '-v', `${root}:/var/www/html`, '-w', '/var/www/html',
-      IMAGE, 'install', '--no-interaction', '--no-progress',
-    ], root);
-  }
+  const cache = path.join(os.homedir(), '.cache', 'composer');
+  fs.mkdirSync(cache, { recursive: true });
+  run('docker', [
+    'run', '--rm', '--entrypoint', 'composer',
+    '-u', `${process.getuid()}:${process.getgid()}`,
+    '-e', 'COMPOSER_HOME=/tmp/composer', '-v', `${cache}:/tmp/composer/cache`,
+    '-v', `${root}:/var/www/html`, '-w', '/var/www/html',
+    IMAGE, 'install', '--no-interaction', '--no-progress',
+  ], root);
 
   run('pnpm', ['install', '--frozen-lockfile', '--prefer-offline'], root);
+  run('pnpm', ['run', 'e2e:setup'], root);
   // The pages need the Vite manifest; the review builds again before e2e.
   run('pnpm', ['run', 'build'], root);
 
@@ -105,7 +118,8 @@ function waitForDatabase(sail, root) {
   throw new Error('the database did not answer in 60 s');
 }
 
-function teardown(root) {
+export function teardown(root) {
+  assertNotMain(root);
   const sail = path.join(root, 'vendor', 'bin', 'sail');
   if (!fs.existsSync(sail)) return;
   run(sail, ['down', '-v', '--remove-orphans'], root);
