@@ -39,7 +39,6 @@ scoped to the task that actually changed.
 - **Shared — dim accent headings in dark mode** · `shared-dark-heading-contrast/` · interactive · TODO
 - **Notification — load-more through fetchFragment** · `notification-load-more-fetch-fragment/` · interactive · TODO
 - **News/static pages sounds — verify Range seeking and upload limits in production** · `news-sound-production-check/` · interactive · TODO
-- **Fanart — announce fanarts of community stories on Discord** · `discord-fanart-community-stories/` · auto · complexity:1 · READY
 
 ## Done
 
@@ -136,3 +135,4 @@ tracking down why something is the way it is.
 - [`calendar`](_done/calendar.md) · plugin-based time-bound activities (Jardino, SecretGift, Quote contest)
 - [`discord-link-hint`](_done/discord-link-hint.md) · preferences warning when Discord notifications are on but unlinked
 - **Quotes v1** · reader quote book v1. Pre-loop; planning docs (`Quotes.md`, `Quotes_Architecture.md`, `Quotes_Implementation_Plan.md`) removed — see [`app/Domains/Quote/README.md`](../../app/Domains/Quote/README.md) for the surviving record.
+- [`discord-fanart-community-stories`](_done/discord-fanart-community-stories.md) · image and sound fanarts of community stories now join the Discord pending feed (private stories stay out)
