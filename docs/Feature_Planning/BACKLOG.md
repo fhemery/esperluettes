@@ -39,7 +39,7 @@ scoped to the task that actually changed.
 - **Shared — dim accent headings in dark mode** · `shared-dark-heading-contrast/` · interactive · TODO
 - **Notification — load-more through fetchFragment** · `notification-load-more-fetch-fragment/` · interactive · TODO
 - **News/static pages sounds — verify Range seeking and upload limits in production** · `news-sound-production-check/` · interactive · TODO
-- **Worktree prepare should install the Playwright browser** · `worktree-prepare-should-install-the-playwright-bro/` · interactive · TODO
+- **Worktree setup — Playwright browser, up-to-date PHP packages, one command for any worktree** · `worktree-prepare-should-install-the-playwright-bro/` · auto · complexity:3 · READY
 
 ## Done
 
