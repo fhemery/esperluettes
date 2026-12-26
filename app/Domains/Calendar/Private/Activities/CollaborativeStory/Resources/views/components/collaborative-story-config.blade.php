@@ -136,52 +136,49 @@
 </div>
 
 @if($activity)
-    {{-- Edit only. Pushed after the activity form: the list needs no form of its own,
-         but this keeps it out of the submitted fields. Availability is escaped. --}}
+    {{-- Edit only: the planning and the sign-ups are tabs of the edit page, in that
+         order, before « Paramètres ». They are outside the activity form: the planning
+         has its own form and route, so saving the activity does not touch it. --}}
     @php
         $participantList = app(\App\Domains\Calendar\Private\Activities\CollaborativeStory\Services\CollaborativeStoryParticipantService::class)
             ->participantsForManagers($activity->id);
-    @endphp
-    @push('activity-config-extras')
-        <div class="surface-bg p-6 rounded-lg flex flex-col gap-4 max-w-3xl" data-testid="cs-participants">
-            <h2 class="text-base font-semibold">{{ __('collaborative-story::collaborative-story.config.participants_title') }}</h2>
-
-            @if($participantList === [])
-                <p class="text-sm text-fg/70">{{ __('collaborative-story::collaborative-story.config.participants_empty') }}</p>
-            @else
-                <p class="text-sm text-fg/70">
-                    {{ __('collaborative-story::collaborative-story.config.participants_count', ['count' => count($participantList)]) }}
-                </p>
-                <ul class="flex flex-col gap-4">
-                    @foreach($participantList as $entry)
-                        <li class="flex flex-col gap-1">
-                            <span class="flex items-center gap-2">
-                                <x-shared::avatar :url="$entry['profile']->avatar_url" :name="$entry['profile']->display_name" size="sm" />
-                                <span class="text-sm font-medium">{{ $entry['profile']->display_name }}</span>
-                            </span>
-                            <p class="text-sm whitespace-pre-line break-words">{{ $entry['availability'] }}</p>
-                        </li>
-                    @endforeach
-                </ul>
-            @endif
-        </div>
-    @endpush
-@endif
-
-@if($activity)
-    {{-- The planning has its own form and route: saving the activity does not touch it. --}}
-    @php
         $planning = app(\App\Domains\Calendar\Private\Activities\CollaborativeStory\Services\CollaborativeStoryPlanningReader::class)->read($activity);
         $planningParticipants = array_map(fn ($entry) => $entry['profile'], $participantList);
         $planningClosed = \App\Domains\Calendar\Private\Activities\CollaborativeStory\Support\ActivityFinished::check($activity->active_ends_at, $activity->archived_at);
+        $registrationOpen = $configService->isRegistrationOpen($activity);
+
+        // The tab opened first follows the life of the activity: « Paramètres » while
+        // nobody has signed up, the sign-ups while registration runs, then the planning.
+        $defaultTab = match (true) {
+            $errors->getBag('planning')->any(), ! $planning->isEmpty() => 'planning',
+            $participantList === [] => null,
+            $registrationOpen => 'participants',
+            default => 'planning',
+        };
     @endphp
-    @push('activity-config-extras')
-        @include('collaborative-story::partials._planning-form', [
-            'activity' => $activity,
-            'planning' => $planning,
-            'participants' => $planningParticipants,
-            'storySlug' => $baseStory?->slug,
-            'closed' => $planningClosed,
-        ])
+    @push('activity-admin-tabs')
+        <x-calendar::admin-tab key="planning" :label="__('collaborative-story::collaborative-story.config.tab_planning')"
+            :default="$defaultTab === 'planning'" />
+        <x-calendar::admin-tab key="participants" :label="__('collaborative-story::collaborative-story.config.tab_participants')"
+            :badge="count($participantList)" :default="$defaultTab === 'participants'" />
+    @endpush
+    @push('activity-admin-tab-panels')
+        <x-calendar::admin-tab-panel key="planning">
+            @include('collaborative-story::partials._planning-form', [
+                'activity' => $activity,
+                'planning' => $planning,
+                'participants' => $planningParticipants,
+                'storySlug' => $baseStory?->slug,
+                'closed' => $planningClosed,
+            ])
+        </x-calendar::admin-tab-panel>
+        <x-calendar::admin-tab-panel key="participants">
+            @include('collaborative-story::partials._participants', [
+                'participants' => $participantList,
+                'planning' => $planning,
+                'registrationOpen' => $registrationOpen,
+                'registrationEndsAt' => $settings?->registration_ends_at,
+            ])
+        </x-calendar::admin-tab-panel>
     @endpush
 @endif

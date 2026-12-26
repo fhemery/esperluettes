@@ -17,6 +17,18 @@ assumption most likely to be reversed, something deliberately left out, what to
 double-check. Newest entry first; 3–8 lines each; never a summary of the
 section you just wrote.
 
+### FIX try-out → WRAP (2026-12-26)
+
+The try-out asked for tabs on the admin edit page and a clearer sign-up list. The edit page
+now has two generic stacks, `activity-admin-tabs` / `activity-admin-tab-panels`, with
+`<x-calendar::admin-tab>` and `<x-calendar::admin-tab-panel>`; the form is rendered into a
+buffer first so the tabs it pushes come above it. Order: Planning, Inscriptions (count badge),
+Paramètres. Opened first (my reading of « depending on when available »): Paramètres while nobody
+has signed up, Inscriptions while registration runs and no chapter is planned, Planning after; a
+refused planning save opens Planning, a refused activity save Paramètres. Other types: no tabs.
+The sign-up tab shows cards (profile link, sign-up date, chapters attributed, labelled
+availability) and where registration stands. Feature spec gained 2 tab tests.
+
 ### VERIFY (specs) → WRAP (2026-12-26)
 
 `e2e/tests/features/collaborative-stories-writing.spec.ts` (7 tests, temporary: delete at WRAP),
@@ -1233,3 +1245,6 @@ results go here too, under their id.
   `CollaborativeStoryWritingController` and `PUT …/chapters/{plannedChapterId}`; `WritingEndpointTest`
   (25) failed on the missing route first, then green; gate green. Decisions A34–A35.
 - **Phase 9** (2026-12-26): `WritingPanel`, `panelFor()`, `_writing` and `_typed-text` partials, `writing.form/closed/refusal` lang; `WritingFormTest` (14) green.
+- **Fix try-out** (2026-12-26): tabs on the admin edit page (Planning, Inscriptions, Paramètres) and
+  a card layout for the sign-ups; `EditPageTabsTest` (9) failed first, then green; Calendar 628
+  passed; feature spec 9 passed.

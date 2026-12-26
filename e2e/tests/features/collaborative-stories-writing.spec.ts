@@ -19,10 +19,39 @@ function dayOffset(days: number): string {
   return d.toISOString().slice(0, 10);
 }
 
+test.describe('tabs of the edit page', () => {
+  test('opens on the sign-ups while registration runs, and the tabs switch by click and keyboard', async ({ admin }) => {
+    const form = new AdminActivityFormPage(admin);
+    await form.gotoEditByName(COLLAB.joined.name);
+
+    await expect(form.tab('participants')).toHaveAttribute('aria-selected', 'true');
+    await expect(form.tabPanel('participants')).toBeVisible();
+    await expect(form.tabPanel('planning')).toBeHidden();
+    await expect(form.tabPanel('parameters')).toBeHidden();
+
+    await form.tab('parameters').click();
+    await expect(form.nameInput).toBeVisible();
+    await expect(form.tabPanel('participants')).toBeHidden();
+
+    await form.tab('parameters').press('ArrowLeft');
+    await expect(form.tab('participants')).toBeFocused();
+    await expect(form.tabPanel('participants')).toBeVisible();
+  });
+
+  test('opens on the planning once a chapter is planned', async ({ admin }) => {
+    const form = new AdminActivityFormPage(admin);
+    await form.gotoEditByName(COLLAB.published.name);
+
+    await expect(form.tab('planning')).toHaveAttribute('aria-selected', 'true');
+    await expect(new PlanningFormComponent(admin).form).toBeVisible();
+  });
+});
+
 test.describe('planning form (edit page)', () => {
   test('prepare adds N rows, hides the box, add and removal work, save keeps the dates', async ({ admin }) => {
     const form = new AdminActivityFormPage(admin);
     await form.gotoEditByName(COLLAB.joined.name);
+    await form.tab('planning').click();
 
     const planning = new PlanningFormComponent(admin);
     await expect(planning.form).toBeVisible();

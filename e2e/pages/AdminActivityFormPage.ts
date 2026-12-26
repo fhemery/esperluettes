@@ -41,6 +41,19 @@ export class AdminActivityFormPage {
     await this.page.waitForURL(/\/admin\/calendar\/activities\/\d+\/edit$/);
   }
 
+  /**
+   * A tab of the edit page (`planning`, `participants`, `parameters`), shown when
+   * the activity type contributes tabs.
+   */
+  tab(key: string): Locator {
+    return this.page.getByTestId(`activity-tab-${key}`);
+  }
+
+  /** The panel a tab controls. */
+  tabPanel(key: string): Locator {
+    return this.page.locator(`#activity-panel-${key}`);
+  }
+
   /** The admin nav entry that leads to the activity list. */
   get navActivitiesLink(): Locator {
     return this.page.locator('a[href$="/admin/calendar/activities"]').first();

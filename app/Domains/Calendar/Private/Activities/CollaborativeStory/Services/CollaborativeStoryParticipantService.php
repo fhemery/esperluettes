@@ -8,6 +8,7 @@ use App\Domains\Calendar\Private\Activities\CollaborativeStory\Models\Collaborat
 use App\Domains\Calendar\Private\Activities\CollaborativeStory\Support\ActivityLock;
 use App\Domains\Shared\Contracts\ProfilePublicApi;
 use App\Domains\Shared\Dto\ProfileDto;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -69,7 +70,7 @@ class CollaborativeStoryParticipantService
      * calls it. Profiles come from one batched lookup; a sign-up whose account
      * has no public profile (deactivated) is left out.
      *
-     * @return list<array{profile: ProfileDto, availability: string}>
+     * @return list<array{profile: ProfileDto, availability: string, joinedAt: ?Carbon}>
      */
     public function participantsForManagers(int $activityId): array
     {
@@ -82,7 +83,11 @@ class CollaborativeStoryParticipantService
 
         return $rows
             ->filter(fn ($row) => isset($profiles[$row->user_id]))
-            ->map(fn ($row) => ['profile' => $profiles[$row->user_id], 'availability' => (string) $row->availability])
+            ->map(fn ($row) => [
+                'profile' => $profiles[$row->user_id],
+                'availability' => (string) $row->availability,
+                'joinedAt' => $row->created_at,
+            ])
             ->sortBy(fn (array $entry) => mb_strtolower($entry['profile']->display_name))
             ->values()
             ->all();
