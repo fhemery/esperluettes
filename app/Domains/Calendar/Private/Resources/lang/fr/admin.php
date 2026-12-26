@@ -26,6 +26,10 @@ return [
         'archived_at' => 'Fin de visibilité',
         'status' => 'Statut',
     ],
+    'tabs' => [
+        'label' => 'Sections de l\'activité',
+        'parameters' => 'Paramètres',
+    ],
     'sections' => [
         'details' => 'Activité',
         'media' => 'Média',

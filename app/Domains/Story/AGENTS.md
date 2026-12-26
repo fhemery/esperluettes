@@ -28,6 +28,9 @@
 | `getChaptersForStories(storyIds)` | `array<storyId, StoryChapterDto[]>`, one query |
 | `getAvailableChapterCredits(userId)` | Credits gained minus spent |
 | `spendChapterCredit(userId)` | Atomic conditional spend of one credit; `false` (nothing spent) when none left or no credits row |
+| `getChapterDraft(storyId, ownerId, chapterId)` | `ChapterDraftDto` (title, text, note, fingerprint, `isBlockDocument`) of a chapter never published, or `null` when the story is deleted (soft or not), `ownerId` is not one of its authors, the chapter is not of this story, or it was ever published. The only DTO with an unpublished text: the caller authorises the reader |
+| `saveChapterDraft(storyId, ownerId, actingUserId, chapterId, title, content, authorNote, baseFingerprint)` | Creates (`chapterId` null, at the end) or updates an unpublished chapter in the name of `actingUserId`: no credit spent, the row's own `publish_at` kept, co-authors notified. Refuses with `ChapterDraftException` (`ChapterDraftRefusal`: `StoryUnavailable`, `ChapterMissing`, `AlreadyPublished`, `BlockDocument`, `Stale` — fingerprint differs or is null) and with a `ValidationException` (`title`, `content`, `author_note`) |
+| `appendChapterCredit(storyId, chapterId, line)` | Appends `line`, escaped, as one `<p>` after the note of a chapter published once; no event, `last_edited_at` untouched; `false` otherwise |
 
 ## Events emitted
 
@@ -89,6 +92,8 @@
 **Every stored chapter image path must be reported by `ChapterMediaUsageProvider`.** Registering that provider makes `chapters/{userId}` a *claimed* folder, and the Media GC only spares a folder in which nothing at all is claimed. So any new place that stores an image path outside `story_chapters.content_blocks` must be added to `usedPaths()` **in the same commit**, or the GC deletes the files it never heard about. The query is `withTrashed()` on purpose: soft-deleted chapters keep their blocks, and sweeping their images would make a restore bring back a chapter full of dead images. Under-reporting destroys user data; over-reporting only leaks a file — when in doubt, report.
 
 **Chapter `publish_at` is local on the wire, UTC everywhere else.** The chapter form uses `<x-shared::datetime-local-input submit="local">`: it posts the local time as typed plus a hidden `timezone`, and `ChapterRequest` resolves it. The component's `value` must be UTC, so `chapters/partials/form.blade.php` converts `old('publish_at')` back to UTC with `old('timezone')` before passing it (the DB value is already UTC). Removing that conversion makes a validation error redisplay the time shifted by the offset. The date input's `min` is the server date (`now()->toDateString()`); `after:now` validation is the real guard. Covered by `EditChapterTest` / `CreateChapterTest`.
+
+**The draft methods never touch the text of a chapter published once.** `getChapterDraft()` / `saveChapterDraft()` (`ChapterDraftService`) are the only door by which a member who is not an author changes a chapter. They refuse any chapter with `first_published_at` set, even unpublished since, and re-check the story and its owner themselves, inside the transaction and under a row lock on the chapter: their checks must hold even when the caller's are wrong. Never widen them, and never let a caller pass `ownerId` from a request. `appendChapterCredit()` is the one exception, and it only appends to the note.
 
 **Chapter deletion purges comments.** `ChapterService::deleteChapter` calls `CommentMaintenancePublicApi::deleteFor('chapter', $id)` before `forceDelete()`. Story deletion in `StoryService::deleteStory` also calls this for each chapter. This is the only way to clean cross-domain comment data.
 

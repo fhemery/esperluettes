@@ -288,3 +288,28 @@ function assertNotCopyGuarded($resp): void
         $resp->assertDontSee($attr, false);
     }
 }
+
+function draftApi(): \App\Domains\Story\Public\Api\StoryPublicApi
+{
+    return app(\App\Domains\Story\Public\Api\StoryPublicApi::class);
+}
+
+/** The raw `story_chapters` row, to prove a refused call changed nothing. */
+function chapterRow(int $chapterId): array
+{
+    return (array) DB::table('story_chapters')->where('id', $chapterId)->first();
+}
+
+/**
+ * Expect the callback to throw a ChapterDraftException with the given reason.
+ */
+function expectDraftRefusal(callable $call, \App\Domains\Story\Public\Contracts\ChapterDraftRefusal $reason): void
+{
+    try {
+        $call();
+    } catch (\App\Domains\Story\Public\Contracts\ChapterDraftException $e) {
+        expect($e->reason)->toBe($reason);
+        return;
+    }
+    test()->fail('Expected a ChapterDraftException with reason ' . $reason->name);
+}

@@ -434,6 +434,57 @@ describe('Editing a chapter', function () {
         });
     });
 
+    describe('Publication state', function () {
+        it('clears publish_at when the form is saved without it', function () {
+            $author = alice($this);
+            $story = publicStory('No Sched Story', $author->id);
+            $chapter = createUnpublishedChapter($this, $story, $author, ['title' => 'No Sched']);
+
+            $chapter->publish_at = now()->addDay();
+            $chapter->save();
+
+            $this->actingAs($author);
+            updateChapter($this, $story, $chapter, ['published' => '0'])->assertRedirect();
+
+            expect($chapter->refresh()->publish_at)->toBeNull();
+        });
+
+        it('keeps first_published_at when a chapter is unpublished then republished', function () {
+            $author = alice($this);
+            $story = publicStory('Republish Story', $author->id);
+            $chapter = createPublishedChapter($this, $story, $author, ['title' => 'Republish']);
+            $firstPublishedAt = $chapter->first_published_at->toDateTimeString();
+
+            $this->travel(2)->days();
+            $this->actingAs($author);
+            updateChapter($this, $story, $chapter, ['published' => '0'])->assertRedirect();
+            expect($chapter->refresh()->first_published_at->toDateTimeString())->toBe($firstPublishedAt);
+
+            updateChapter($this, $story, $chapter->refresh(), ['published' => '1'])->assertRedirect();
+            $chapter->refresh();
+            expect($chapter->status)->toBe(Chapter::STATUS_PUBLISHED)
+                ->and($chapter->first_published_at->toDateTimeString())->toBe($firstPublishedAt);
+        });
+
+        it('emits ChapterPublished then ChapterUpdated on first publication', function () {
+            $author = alice($this);
+            $story = publicStory('Order Story', $author->id);
+            $chapter = createUnpublishedChapter($this, $story, $author, ['title' => 'Order']);
+
+            $this->actingAs($author);
+            updateChapter($this, $story, $chapter, ['published' => '1'])->assertRedirect();
+
+            $names = collect(app(\App\Domains\Events\Public\Api\EventPublicApi::class)
+                ->getEventsByNames([ChapterPublished::name(), ChapterUpdated::name()]))
+                ->sortBy(fn ($e) => $e->id())
+                ->map(fn ($e) => $e->name())
+                ->values()
+                ->all();
+
+            expect($names)->toBe([ChapterPublished::name(), ChapterUpdated::name()]);
+        });
+    });
+
     describe('Breadcrumbs', function () {
         it('shows Home/Dashboard > Bibliothèque > story link > chapter link > edit label on edit page', function () {
             $author = alice($this);

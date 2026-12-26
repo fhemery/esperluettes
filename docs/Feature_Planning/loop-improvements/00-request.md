@@ -137,6 +137,17 @@ agent shims, the docs and the dev scripts, surfaced by finished tasks.
     type is a per-activity field or a site setting, rather than "solving" it
     with a guard; the builder prompt names heredoc, `sed`, `perl` and `awk`.
 
+17. **A locking rule written in DESIGN was broken in four places by BUILD; only
+    VERIFY caught it.** *(collaborative-stories-writing)* §2.3.4 said « the lock is the
+    first statement of the transaction; read with `lockForUpdate()` where a read came
+    first ». Phases 3 and 4 still read before the lock (`releaseWriter`, `leave()` without
+    a chapter, the date observer), and the SQLite tests could not show it; a fix round was
+    needed. Builders again used heredocs for tests, helpers and migrations (see 9, 12, 13,
+    15, 16). Fix: PLAN copies the concurrency rules into the *acceptance* of every phase that
+    takes a lock, as a test the builder writes first (« the lock is the first query of the
+    transaction », via a query log), and the builder prompt lists the rules to re-read before
+    finishing such a phase.
+
 ## Why
 
 So that what one task learns the hard way is fixed for the next, instead of

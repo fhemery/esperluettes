@@ -65,7 +65,7 @@ Each type documents itself; the core knows nothing about what they do.
 
 - [Jardino](Private/Activities/Jardino/README.md) — a word-count writing challenge with a shared garden map.
 - [Secret Gift](Private/Activities/SecretGift/README.md) — a secret-santa-style gift exchange.
-- [Collaborative Story](Private/Activities/CollaborativeStory/README.md) — *Écriture collaborative*: members sign up with their availability; an optional base story, from the site's « Le Jardin » account (a Config parameter set by admins) or the gestionnaire's own.
+- [Collaborative Story](Private/Activities/CollaborativeStory/README.md) — *Écriture collaborative*: members sign up with their availability; an optional base story, from the site's « Le Jardin » account (a Config parameter set by admins) or the gestionnaire's own. A planning (chapters, dates, plumes) is set by gestionnaires; plumes write their chapter in turn from the activity page, and the mention des plumes is added when it is published.
 - [Quote Contest](Private/Activities/QuoteContest/README.md) — *Concours de citations*: readers enter passages from their quote book into admin-defined categories, then vote anonymously.
 
 ## Architecture Decisions

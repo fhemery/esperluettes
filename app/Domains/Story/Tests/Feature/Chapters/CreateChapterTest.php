@@ -249,6 +249,38 @@ describe('Creating a chapter', function () {
         expect(Chapter::query()->count())->toBe(0);
     });
 
+    it('strips external links and disallowed tags from the text and the note', function () {
+        config(['app.url' => config('app.url') ?: 'http://localhost']);
+        $user = alice($this);
+        $story = createStoryForAuthor($user->id, ['title' => 'Sanitized Story']);
+
+        createPublishedChapter($this, $story, $user, [
+            'content' => '<p>Read <a href="https://evil.com/x">this text</a><script>alert(1)</script></p>',
+            'author_note' => '<p>See <a href="https://external.org">that note</a><script>alert(2)</script></p>',
+        ]);
+
+        $chapter = Chapter::query()->firstOrFail();
+        expect($chapter->content)->toContain('this text')
+            ->not->toContain('evil.com')
+            ->not->toContain('<a ')
+            ->not->toContain('<script')
+            ->not->toContain('alert(1)');
+        expect($chapter->author_note)->toContain('that note')
+            ->not->toContain('external.org')
+            ->not->toContain('<a ')
+            ->not->toContain('<script')
+            ->not->toContain('alert(2)');
+    });
+
+    it('stores a null note when it holds only empty tags', function () {
+        $user = alice($this);
+        $story = createStoryForAuthor($user->id, ['title' => 'Empty Note Story']);
+
+        createPublishedChapter($this, $story, $user, ['author_note' => '<p><br></p><p>  </p>']);
+
+        expect(Chapter::query()->firstOrFail()->author_note)->toBeNull();
+    });
+
     describe('Events', function () {
         it('is emitted when creating a draft chapter', function () {
             $user = alice($this, roles: [Roles::USER_CONFIRMED]);

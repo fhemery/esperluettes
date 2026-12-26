@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Domains\Calendar\Private\Activities\CollaborativeStory\Services;
 
 use App\Domains\Calendar\Private\Activities\CollaborativeStory\Models\CollaborativeStorySettings;
+use App\Domains\Calendar\Private\Activities\CollaborativeStory\Support\ActivityLock;
 use App\Domains\Calendar\Private\Models\Activity;
 use App\Domains\Calendar\Public\Contracts\ActivityState;
 use App\Domains\Config\Public\Api\ConfigPublicApi;
@@ -39,11 +40,16 @@ class CollaborativeStoryConfigService
         private readonly StoryPublicApi $stories,
         private readonly ProfilePublicApi $profiles,
         private readonly ConfigPublicApi $config,
+        private readonly ActivityLock $lock,
     ) {}
 
-    public function settingsFor(int $activityId): ?CollaborativeStorySettings
+    /** `$lock`: read with `lockForUpdate()`, for a transaction that read before the activity lock. */
+    public function settingsFor(int $activityId, bool $lock = false): ?CollaborativeStorySettings
     {
-        return CollaborativeStorySettings::query()->where('activity_id', $activityId)->first();
+        return CollaborativeStorySettings::query()
+            ->where('activity_id', $activityId)
+            ->when($lock, fn ($q) => $q->lockForUpdate())
+            ->first();
     }
 
     /** The account set in the site parameter, or null when none is set. */
@@ -74,11 +80,23 @@ class CollaborativeStoryConfigService
      */
     public function saveSettings(int $activityId, int $actorId, array $config): CollaborativeStorySettings
     {
-        $current = $this->settingsFor($activityId);
+        // The activity form may have changed nothing (no UPDATE, so no lock held): take it here,
+        // then read the settings row under a lock too, as the transaction's snapshot is older.
+        $this->lock->lock($activityId);
+        $current = CollaborativeStorySettings::query()->where('activity_id', $activityId)->lockForUpdate()->first();
         $oldStory = $current?->base_story_id;
         $story = array_key_exists('base_story_id', $config)
             ? ($config['base_story_id'] === null ? null : (int) $config['base_story_id'])
             : $oldStory;
+
+        if ($story !== $oldStory) {
+            if ($current?->writing_started_at !== null) {
+                $this->refuse('base_story_locked');
+            }
+            if ($story !== null && ($other = $this->otherActivityUsing($story, $activityId)) !== null) {
+                $this->refuse('story_shared', ['name' => $other->name]);
+            }
+        }
 
         if ($story === null) {
             $owner = null;
@@ -116,6 +134,25 @@ class CollaborativeStoryConfigService
         ));
 
         return ['own' => $own, 'garden' => $garden];
+    }
+
+    /**
+     * Another unfinished collaborative activity using the story (finished: the end or
+     * the archiving has passed; no end means unfinished), or null.
+     */
+    public function otherActivityUsing(int $storyId, int $exceptActivityId): ?Activity
+    {
+        $now = Carbon::now();
+
+        return Activity::query()
+            ->join('calendar_collaborative_story_settings as s', 's.activity_id', '=', 'calendar_activities.id')
+            ->where('s.base_story_id', $storyId)
+            ->where('calendar_activities.id', '!=', $exceptActivityId)
+            ->where(fn ($q) => $q->whereNull('calendar_activities.active_ends_at')->orWhere('calendar_activities.active_ends_at', '>', $now))
+            ->where(fn ($q) => $q->whereNull('calendar_activities.archived_at')->orWhere('calendar_activities.archived_at', '>', $now))
+            ->orderBy('calendar_activities.id')
+            ->select('calendar_activities.*')
+            ->first();
     }
 
     /** The attached story, or null when none is attached or it no longer exists. */
@@ -168,8 +205,9 @@ class CollaborativeStoryConfigService
         $this->refuse('story_source_required');
     }
 
-    private function refuse(string $key): never
+    /** @param array<string,string> $replace */
+    private function refuse(string $key, array $replace = []): never
     {
-        throw ValidationException::withMessages(['collaborative_story.base_story_id' => __(self::LANG . $key)]);
+        throw ValidationException::withMessages(['collaborative_story.base_story_id' => __(self::LANG . $key, $replace)]);
     }
 }

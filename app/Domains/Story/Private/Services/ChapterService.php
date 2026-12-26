@@ -25,6 +25,8 @@ use App\Domains\Comment\Public\Api\CommentMaintenancePublicApi;
 use App\Domains\Notification\Public\Api\NotificationPublicApi;
 use App\Domains\Story\Private\Services\ChapterCreditService;
 use App\Domains\Story\Private\Support\ChapterContentResolver;
+use App\Domains\Story\Private\Support\ChapterFields;
+use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -68,58 +70,76 @@ class ChapterService
                 $this->throwInsufficientCredits($cost, $this->credits->availableForUser($userId));
             }
 
-            // compute sparse sort order
-            $maxOrder = (int) (Chapter::where('story_id', $story->id)->max('sort_order') ?? 0);
-            $sortOrder = $maxOrder + 100;
-
-            // temporary slug base (without id)
-            $slugBase = Str::slug($title);
-
-            $chapter = new Chapter();
-            $chapter->story_id = $story->id;
-            $chapter->title = $title;
-            // Use a temporary unique slug to satisfy the unique index on first insert,
-            // then replace with the canonical slug including the -id suffix after we have the id.
-            // Keep it under 255 chars to avoid DB errors.
-            $tmpSlug = Str::limit($slugBase, 240, '') . '-' . Str::lower(Str::random(12));
-            $chapter->slug = $tmpSlug; // will update with id suffix after save
-            $chapter->author_note = $authorNoteHtml;
-            $chapter->content = $content['content'];
-            $chapter->content_blocks = $content['content_blocks'];
-            $chapter->sort_order = $sortOrder;
-            $chapter->status = $published ? Chapter::STATUS_PUBLISHED : Chapter::STATUS_NOT_PUBLISHED;
-
-            if ($published) {
-                $chapter->first_published_at = now();
-                $chapter->publish_at = null;
-            } else {
-                $chapter->publish_at = $publishAt;
-            }
-
-            // Any authoring action counts as an edit
-            $chapter->last_edited_at = now();
-            $chapter->save();
-
-            // update slug with -id suffix and ensure global uniqueness
-            $chapter->slug = SlugWithId::build($slugBase, $chapter->id);
-            $chapter->save();
-
-            // Update story.last_chapter_published_at only on first publish
-            if ($published && $chapter->first_published_at) {
-                $this->updateStoryLastPublished($story);
-            }
-
-            // Emit Chapter.Created with a lightweight snapshot
-            $this->eventBus->emit(new ChapterCreated(
-                storyId: (int) $story->id,
-                chapter: ChapterSnapshot::fromModel($chapter),
-            ));
-
-            // Notify co-authors about the new chapter
-            $this->notifyCoAuthorsOfChapterChange($story, $userId, 'created', $title, $chapter->slug);
-
-            return $chapter;
+            return $this->persistNewChapter(
+                $story,
+                new ChapterFields($title, $authorNoteHtml, $content['content'], $content['content_blocks']),
+                $published,
+                $publishAt,
+                $userId,
+            );
         });
+    }
+
+    /**
+     * Writes a new chapter from already sanitised fields, emits its events and
+     * notifies co-authors. Reads no request and spends no credit: call it inside
+     * the caller's transaction, after any credit spend.
+     */
+    public function persistNewChapter(Story $story, ChapterFields $fields, bool $published, ?Carbon $publishAt, int $actorId): Chapter
+    {
+        $title = $fields->title;
+
+        // compute sparse sort order
+        $maxOrder = (int) (Chapter::where('story_id', $story->id)->max('sort_order') ?? 0);
+        $sortOrder = $maxOrder + 100;
+
+        // temporary slug base (without id)
+        $slugBase = Str::slug($title);
+
+        $chapter = new Chapter();
+        $chapter->story_id = $story->id;
+        $chapter->title = $title;
+        // Use a temporary unique slug to satisfy the unique index on first insert,
+        // then replace with the canonical slug including the -id suffix after we have the id.
+        // Keep it under 255 chars to avoid DB errors.
+        $tmpSlug = Str::limit($slugBase, 240, '') . '-' . Str::lower(Str::random(12));
+        $chapter->slug = $tmpSlug; // will update with id suffix after save
+        $chapter->author_note = $fields->authorNote;
+        $chapter->content = $fields->content;
+        $chapter->content_blocks = $fields->contentBlocks;
+        $chapter->sort_order = $sortOrder;
+        $chapter->status = $published ? Chapter::STATUS_PUBLISHED : Chapter::STATUS_NOT_PUBLISHED;
+
+        if ($published) {
+            $chapter->first_published_at = now();
+            $chapter->publish_at = null;
+        } else {
+            $chapter->publish_at = $publishAt;
+        }
+
+        // Any authoring action counts as an edit
+        $chapter->last_edited_at = now();
+        $chapter->save();
+
+        // update slug with -id suffix and ensure global uniqueness
+        $chapter->slug = SlugWithId::build($slugBase, $chapter->id);
+        $chapter->save();
+
+        // Update story.last_chapter_published_at only on first publish
+        if ($published && $chapter->first_published_at) {
+            $this->updateStoryLastPublished($story);
+        }
+
+        // Emit Chapter.Created with a lightweight snapshot
+        $this->eventBus->emit(new ChapterCreated(
+            storyId: (int) $story->id,
+            chapter: ChapterSnapshot::fromModel($chapter),
+        ));
+
+        // Notify co-authors about the new chapter
+        $this->notifyCoAuthorsOfChapterChange($story, $actorId, 'created', $title, $chapter->slug);
+
+        return $chapter;
     }
 
     /**
@@ -261,73 +281,90 @@ class ChapterService
                 $this->throwInsufficientCredits($cost, $this->credits->availableForUser($userId));
             }
 
-            // Snapshot BEFORE changes
-            $before = ChapterSnapshot::fromModel($chapter);
-            $wasPublished = $chapter->status === Chapter::STATUS_PUBLISHED;
-            $publishChanged = $wasPublished !== $published;
-
-            // Update basics
-            $chapter->title = $title;
-            $chapter->author_note = $authorNoteHtml;
-            $chapter->content = $content['content'];
-            $chapter->content_blocks = $content['content_blocks'];
-            $chapter->status = $published ? Chapter::STATUS_PUBLISHED : Chapter::STATUS_NOT_PUBLISHED;
-
-            // Handle first publish timestamp and publish_at scheduling
-            $firstPublishedNow = false;
-            if ($published && !$wasPublished && $chapter->first_published_at === null) {
-                $chapter->first_published_at = now();
-                $firstPublishedNow = true;
-            }
-            if ($published) {
-                $chapter->publish_at = null;
-            } else {
-                $chapter->publish_at = $publishAt;
-            }
-
-            // Regenerate slug base but keep id suffix stable
-            $slugBase = Str::slug($title);
-            $chapter->slug = SlugWithId::build($slugBase, $chapter->id);
-
-            // Mark content as edited for display purposes
-            $chapter->last_edited_at = now();
-            $chapter->save();
-
-            // Update story.last_chapter_published_at only if this request performed the first publish
-            if ($firstPublishedNow || $publishChanged) {
-                $this->updateStoryLastPublished($story);
-            }
-
-            // Snapshot AFTER changes
-            $after = ChapterSnapshot::fromModel($chapter);
-
-            // Emit Chapter.Published/Unpublished transitions on status change
-            if ($publishChanged) {
-                if ($published) {
-                    $this->eventBus->emit(new ChapterPublished(
-                        storyId: (int) $story->id,
-                        chapter: $after,
-                    ));
-                } else {
-                    $this->eventBus->emit(new ChapterUnpublished(
-                        storyId: (int) $story->id,
-                        chapter: $after,
-                    ));
-                }
-            }
-
-            // Emit update event with before/after
-            $this->eventBus->emit(new ChapterUpdated(
-                storyId: (int) $story->id,
-                before: $before,
-                after: $after,
-            ));
-
-            // Notify co-authors about the chapter update
-            $this->notifyCoAuthorsOfChapterChange($story, $userId, 'updated', $title, $chapter->slug);
-
-            return $chapter;
+            return $this->persistChapterChanges(
+                $story,
+                $chapter,
+                new ChapterFields($title, $authorNoteHtml, $content['content'], $content['content_blocks']),
+                $published,
+                $publishAt,
+                $userId,
+            );
         });
+    }
+
+    /**
+     * Writes a chapter's changes from already sanitised fields, emits its events
+     * and notifies co-authors. Reads no request and spends no credit: call it
+     * inside the caller's transaction, after any credit spend.
+     */
+    public function persistChapterChanges(Story $story, Chapter $chapter, ChapterFields $fields, bool $published, ?Carbon $publishAt, int $actorId): Chapter
+    {
+        // Snapshot BEFORE changes
+        $before = ChapterSnapshot::fromModel($chapter);
+        $wasPublished = $chapter->status === Chapter::STATUS_PUBLISHED;
+        $publishChanged = $wasPublished !== $published;
+
+        // Update basics
+        $chapter->title = $fields->title;
+        $chapter->author_note = $fields->authorNote;
+        $chapter->content = $fields->content;
+        $chapter->content_blocks = $fields->contentBlocks;
+        $chapter->status = $published ? Chapter::STATUS_PUBLISHED : Chapter::STATUS_NOT_PUBLISHED;
+
+        // Handle first publish timestamp and publish_at scheduling
+        $firstPublishedNow = false;
+        if ($published && !$wasPublished && $chapter->first_published_at === null) {
+            $chapter->first_published_at = now();
+            $firstPublishedNow = true;
+        }
+        if ($published) {
+            $chapter->publish_at = null;
+        } else {
+            $chapter->publish_at = $publishAt;
+        }
+
+        // Regenerate slug base but keep id suffix stable
+        $slugBase = Str::slug($fields->title);
+        $chapter->slug = SlugWithId::build($slugBase, $chapter->id);
+
+        // Mark content as edited for display purposes
+        $chapter->last_edited_at = now();
+        $chapter->save();
+
+        // Update story.last_chapter_published_at only if this request performed the first publish
+        if ($firstPublishedNow || $publishChanged) {
+            $this->updateStoryLastPublished($story);
+        }
+
+        // Snapshot AFTER changes
+        $after = ChapterSnapshot::fromModel($chapter);
+
+        // Emit Chapter.Published/Unpublished transitions on status change
+        if ($publishChanged) {
+            if ($published) {
+                $this->eventBus->emit(new ChapterPublished(
+                    storyId: (int) $story->id,
+                    chapter: $after,
+                ));
+            } else {
+                $this->eventBus->emit(new ChapterUnpublished(
+                    storyId: (int) $story->id,
+                    chapter: $after,
+                ));
+            }
+        }
+
+        // Emit update event with before/after
+        $this->eventBus->emit(new ChapterUpdated(
+            storyId: (int) $story->id,
+            before: $before,
+            after: $after,
+        ));
+
+        // Notify co-authors about the chapter update
+        $this->notifyCoAuthorsOfChapterChange($story, $actorId, 'updated', $fields->title, $chapter->slug);
+
+        return $chapter;
     }
 
     private function assertCanAfford(int $cost, int $available): void

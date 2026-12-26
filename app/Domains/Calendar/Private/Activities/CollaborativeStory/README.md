@@ -1,9 +1,12 @@
 # Collaborative Story (*Écriture collaborative*)
 
-A story written by several members. This slice covers what comes before the
-writing: a gestionnaire creates the activity, optionally attaches a base story,
-and confirmed members sign up with free-text availability until a deadline.
-Chapter assignment, the writing form and notifications are not built yet.
+A story written by several members. A gestionnaire creates the activity,
+optionally attaches a base story, and confirmed members sign up with free-text
+availability until a deadline. Gestionnaires then plan the chapters (plumes,
+writing deadline, indicative publication date); each plume writes their chapter
+from the activity page; the story account publishes by hand from the usual
+chapter form and the plumes are credited in the author note.
+Not built: publishing at the planned date and notifications (see Not done below).
 
 This is a Calendar activity plugin; the generic parts are in the
 [Calendar README](../../../README.md).
@@ -64,9 +67,40 @@ activity page the story shows as linked (the viewer may read it), *to be
 announced* (none attached, or private to this viewer — the title is never sent
 to the view) or *no longer available* (deleted).
 
+## Writing
+
+A planning (planned chapters with a writing deadline, a publication date and plumes)
+is saved from the admin edit page. A plume writes the first unpublished chapter they
+are assigned to from the activity page: `CollaborativeStoryWritingService::panelFor()`
+gives the form or the reason it is closed, and `save()` (route
+`collaborative-story.chapters.update`) stores the text as an unpublished chapter of the
+base story through `StoryPublicApi::saveChapterDraft()`. The story and its owner always
+come from the settings row, never from the request.
+
+Every refusal redirects back to the activity page with the typed text; the page prints
+it (`_typed-text`, sanitised) even for someone who is no longer a plume. After a
+conflict the form carries the fingerprint of the current saved version, shown beside
+the typed one; after a validation error it keeps the one that was posted, so an old
+text can never silently replace a co-plume's.
+
 ## Tables
 
 `calendar_collaborative_story_settings` (one row per activity: deadline,
-`base_story_id`, `base_story_owner_id`) and
-`calendar_collaborative_story_participants` (unique on activity and user). No
-foreign key to `users` or `stories`.
+`base_story_id`, `base_story_owner_id`, `writing_started_at`),
+`calendar_collaborative_story_participants` (unique on activity and user),
+`calendar_collaborative_story_chapters` (planned chapters: `position` only grows,
+« Chapitre N » is the rank; `writing_ends_at`, `publishes_at`, `chapter_id` into
+Story, `published_at` and `credited_at` set once) and
+`calendar_collaborative_story_chapter_writers` (plumes). No foreign key to `users`
+or `stories`. « Has a text » is never stored: it is read from Story each time.
+
+## Not done (next tasks)
+
+- Publishing by itself at the planned date, and holding chapters that cannot be
+  published: the planned dates are indicative, the story account publishes by hand.
+- Notifications to plumes and gestionnaires, and reminders.
+- Not run on MySQL under real concurrency: two parallel first saves, and the two
+  after-commit transactions of the mention (SQLite ignores row locks; tests prove
+  the outcome and the query order only).
+- The story account's own chapter form is not protected against a plume's save made
+  while it was open (the plume's next save is the one refused).
