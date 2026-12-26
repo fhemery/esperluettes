@@ -17,6 +17,15 @@ assumption most likely to be reversed, something deliberately left out, what to
 double-check. Newest entry first; 3–8 lines each; never a summary of the
 section you just wrote.
 
+### BUILD phase 1 → next (2026-12-26)
+
+- `persistNewChapter()` / `persistChapterChanges()` open **no** transaction of their own:
+  the caller (Phase 2's draft service) must wrap them in `DB::transaction`.
+- They take `ChapterFields` already sanitised: call `ChapterHtml::clean()` /
+  `cleanNote()` first. They notify co-authors with `$actorId` as the author of the change.
+- `persistChapterChanges()` still writes `publish_at` from its argument (null clears it):
+  to keep the row's own date, pass `$chapter->publish_at`.
+
 ### DESIGN+PLAN → BUILD (2026-12-26)
 
 **Scope.** Split: publishing at the planned date went to `collaborative-stories-publication`.
@@ -1079,4 +1088,6 @@ One line per phase or checkpoint as it lands (commit sha, gate result,
 anything that contradicted the plan), then VERIFY's result block. Checkpoint
 results go here too, under their id.
 
-_Not written yet._
+- **Phase 1** (2026-12-26): `ChapterHtml`, `ChapterFields`, `persistNewChapter()` /
+  `persistChapterChanges()` extracted; 5 characterization tests added, green before and
+  after; all Story tests pass unedited; `pnpm run gate` green. Nothing contradicted the plan.

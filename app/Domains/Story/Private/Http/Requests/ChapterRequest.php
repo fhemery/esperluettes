@@ -2,11 +2,10 @@
 
 namespace App\Domains\Story\Private\Http\Requests;
 
-use App\Domains\Shared\Support\HtmlLinkUtils;
+use App\Domains\Story\Private\Support\ChapterHtml;
 use Carbon\Carbon;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
-use Mews\Purifier\Facades\Purifier;
 
 class ChapterRequest extends FormRequest
 {
@@ -62,12 +61,6 @@ class ChapterRequest extends FormRequest
             $title = trim($title);
         }
 
-        $authorNote = $this->input('author_note');
-        if (trim(strip_tags($authorNote)) === '') {
-            $authorNote = null;
-        }
-        $content = $this->input('content');
-
         $publishAt = $this->input('publish_at');
         $timezone = $this->input('timezone', 'UTC');
         $resolvedPublishAt = null;
@@ -84,9 +77,7 @@ class ChapterRequest extends FormRequest
 
         $merge = [
             'title' => $title,
-            'author_note' => $authorNote !== null
-                ? HtmlLinkUtils::stripExternalLinks(Purifier::clean((string) $authorNote, 'strict-with-links'))
-                : null,
+            'author_note' => ChapterHtml::cleanNote($this->stringOrNull('author_note')),
             'publish_at' => $resolvedPublishAt,
         ];
 
@@ -96,12 +87,18 @@ class ChapterRequest extends FormRequest
             // diverge silently. Alt/caption strings are trimmed for consistency.
             $merge['blocks'] = $this->trimmedBlockLabels();
         } else {
-            $merge['content'] = HtmlLinkUtils::stripExternalLinks(
-                Purifier::clean((string) ($content ?? ''), 'strict-with-links')
-            );
+            $merge['content'] = ChapterHtml::clean($this->stringOrNull('content'));
         }
 
         $this->merge($merge);
+    }
+
+    /** Today's `(string)` cast of the raw input, kept for non-string values. */
+    private function stringOrNull(string $key): ?string
+    {
+        $value = $this->input($key);
+
+        return $value === null ? null : (string) $value;
     }
 
     /**
