@@ -77,7 +77,6 @@ return [
         ],
         'form' => [
             'title' => 'Planning',
-            'indicative' => 'Dates indicatives : les chapitres sont publiés à la main par le compte de l\'histoire.',
             'empty' => 'Aucun chapitre n\'est encore prévu.',
             'count_label' => 'Nombre de chapitres',
             'prepare' => 'Préparer',

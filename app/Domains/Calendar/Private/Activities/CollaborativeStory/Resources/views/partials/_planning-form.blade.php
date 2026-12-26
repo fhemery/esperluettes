@@ -40,7 +40,6 @@
     @method('PUT')
 
     <h2 class="text-base font-semibold">{{ __($lang . 'title') }}</h2>
-    <p class="text-xs text-fg/60" data-testid="cs-planning-indicative">{{ __($lang . 'indicative') }}</p>
     <x-shared::input-error :messages="$bag->get('planning')" class="mt-1" data-testid="cs-planning-errors" />
 
     @if($closed)

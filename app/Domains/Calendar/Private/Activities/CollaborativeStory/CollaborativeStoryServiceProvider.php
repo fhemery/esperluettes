@@ -6,6 +6,7 @@ namespace App\Domains\Calendar\Private\Activities\CollaborativeStory;
 
 use App\Domains\Auth\Public\Events\UserDeactivated;
 use App\Domains\Auth\Public\Events\UserDeleted;
+use App\Domains\Calendar\Private\Activities\CollaborativeStory\Console\PublishCollaborativeChaptersCommand;
 use App\Domains\Calendar\Private\Activities\CollaborativeStory\Listeners\RecordPlannedChapterPublication;
 use App\Domains\Calendar\Private\Activities\CollaborativeStory\Listeners\RemoveParticipantOnUserRemoved;
 use App\Domains\Calendar\Private\Activities\CollaborativeStory\Services\CollaborativeStoryConfigService;
@@ -35,6 +36,11 @@ class CollaborativeStoryServiceProvider extends ServiceProvider
         Blade::anonymousComponentPath($base . '/Resources/views/components', 'collaborative-story');
 
         Activity::observe(GuardCollaborativeActivityDates::class);
+
+        // Scheduled from `bootstrap/app.php`, every five minutes.
+        $this->commands([
+            PublishCollaborativeChaptersCommand::class,
+        ]);
 
         $this->registerEventListeners();
         $this->registerConfigParameters();

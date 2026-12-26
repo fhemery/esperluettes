@@ -17,6 +17,10 @@ assumption most likely to be reversed, something deliberately left out, what to
 double-check. Newest entry first; 3–8 lines each; never a summary of the
 section you just wrote.
 
+### BUILD phase 3 → VERIFY/WRAP (2026-12-26)
+
+- The `CollaborativeStory/README.md` now has an « Automatic publication » section; the domain docs carry no link to planning. The e2e seed is untouched (§3.2 checks use the command by hand). `APP_LOCALE=fr` in production is still an open item (§3.3).
+
 ### BUILD phase 2 → phase 3 (2026-12-26)
 
 - `publishDue()` lets a `QueryException` through (unknown `automatic_after` on MySQL before the migration): the command's per-activity `try`/`report()` is what keeps the others going.
@@ -574,3 +578,4 @@ results go here too, under their id.
 
 - Phase 1 DONE: `publishChapterDraft()`, 11 tests in `StoryPublicApiPublishDraftTest`, gate green. No deviation.
 - Phase 2 built: `CollaborativeStoryAutoPublisher`, `automatic_after` migration, `Planning::firstUnpublished()`; `AutoPublisherTest`, `AutomaticPublicationReleaseTest`, `E2eSeederTest` « leaves nothing due » (39 tests), gate green. No deviation; extra tests for no base story, another activity type, a later chapter not overtaking a held one.
+- Phase 3 built: `calendar:collaborative-story-publish` (every 5 min, after Story's command), « Dates indicatives » sentence and lang key removed, READMEs/AGENTS updated; `PublishCollaborativeChaptersCommandTest` (7 tests) and the two reworded planning tests; gate green. Added helper `otherDueChapter()` (a second activity) for the multi-activity tests. No deviation.

@@ -428,3 +428,25 @@ function releaseAutomaticPublication(): void
     $migration->down();
     $migration->up();
 }
+
+/** A second activity, on its own story by the same account, with a due chapter written by the same plume as `$w`'s. */
+function otherDueChapter(TestCase $t, object $w): object
+{
+    $story = publicStory('Autre histoire collaborative', $w->owner->id);
+    createPublishedChapter($t, $story, $w->owner);
+    $cs = createCollaborativeStory($t, [
+        'name' => 'Autre écriture collaborative',
+        'preview_starts_at' => now()->subDays(10),
+        'active_starts_at' => now()->subDays(5),
+        'active_ends_at' => now()->addDays(30),
+    ], ['base_story_id' => $story->id, 'base_story_owner_id' => $w->owner->id]);
+    joinCollaborativeStory($cs->id, $w->alice->id);
+    $chapter = createUnpublishedChapter($t, $story, $w->owner, ['content' => '<p>Autre texte.</p>']);
+    $planned = planChapter($cs, [
+        'chapter_id' => $chapter->id,
+        'writing_ends_at' => now()->subMinutes(10)->startOfMinute(),
+        'publishes_at' => now()->subMinute()->startOfSecond(),
+    ], [$w->alice->id]);
+
+    return (object) compact('cs', 'story', 'chapter', 'planned');
+}

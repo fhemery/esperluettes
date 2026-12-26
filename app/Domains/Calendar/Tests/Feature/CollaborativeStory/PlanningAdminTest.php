@@ -192,14 +192,14 @@ describe('Planning form on the edit page', function () {
             ->assertDontSee('data-testid="cs-planning-no-plume"', false);
     });
 
-    it('says that planned dates are indicative', function () {
+    it('no longer says that planned dates are indicative', function () {
         app()->setLocale('fr');
         $cs = createCollaborativeStory($this);
 
         $this->actingAs(moderator($this))
             ->get(route('calendar.admin.activities.edit', $cs->activity))
             ->assertOk()
-            ->assertSee('Dates indicatives : les chapitres sont publiés à la main par le compte de l\'histoire.');
+            ->assertDontSee('Dates indicatives');
     });
 
     it('offers to prepare a planning when there is none, and links the draft of a chapter', function () {

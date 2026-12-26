@@ -97,7 +97,7 @@ Activity CRUD lives in this domain: `Private/Controllers/Admin/ActivityControlle
 
 **`activity-config-extras` is a Blade stack, and a real extension point.** The config component renders *inside* the activity's own `<form>`, so anything needing its own submit — a table of rows each with a delete button, a standalone action button — cannot live there directly: nested forms are illegal HTML and the browser silently drops the inner one. A type pushes that markup to the `activity-config-extras` stack instead, which both the create and edit admin pages render *after* `</form>`. Two consumers today: Quote Contest pushes its category editor (each row is its own form), and Secret Gift pushes its shuffle button and confirm modal (a POST that must not be the activity form's submit). A third type needing the same shape follows the same pattern — `@push('activity-config-extras')` from the config component, no core change required.
 
-Two Artisan commands live here: `secret-gift:shuffle` (manual, also reachable from a button on the activity edit page — see the [Secret Gift README](Private/Activities/SecretGift/README.md)) and `calendar:quote-contest-notify`, scheduled every five minutes from `bootstrap/app.php`.
+Three Artisan commands live here: `secret-gift:shuffle` (manual, also reachable from a button on the activity edit page — see the [Secret Gift README](Private/Activities/SecretGift/README.md)), `calendar:quote-contest-notify` and `calendar:collaborative-story-publish` (publishes the planned chapters when their date is reached — see the [Collaborative Story README](Private/Activities/CollaborativeStory/README.md)), both scheduled every five minutes from `bootstrap/app.php`.
 
 ## Adding a New Activity Type (Checklist)
 
