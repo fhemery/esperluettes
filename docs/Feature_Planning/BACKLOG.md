@@ -45,6 +45,7 @@ scoped to the task that actually changed.
 - **Admin views use the nonexistent class bg-surface-read** · `admin-views-use-the-nonexistent-class-bg-surface-r/` · interactive · TODO
 - **Config test helper forgets the wrong cache key** · `config-test-helper-forgets-the-wrong-cache-key/` · interactive · TODO
 - **Plume's typed text lost after a validation error when the writing form is not shown** · `plume-s-typed-text-lost-after-a-validation-error-w/` · interactive · TODO
+- **Withdrawn planned chapter still shows « Chapitre publié : ses plumes et ses dates ne changent plus »** · `withdrawn-planned-chapter-still-shows-chapitre-pub/` · interactive · TODO
 
 ## Done
 
