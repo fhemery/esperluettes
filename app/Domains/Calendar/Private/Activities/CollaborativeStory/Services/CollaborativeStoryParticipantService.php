@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Domains\Calendar\Private\Activities\CollaborativeStory\Services;
 
 use App\Domains\Calendar\Private\Activities\CollaborativeStory\Models\CollaborativeStoryParticipant;
+use App\Domains\Calendar\Private\Activities\CollaborativeStory\Support\ActivityLock;
 use App\Domains\Shared\Contracts\ProfilePublicApi;
 use App\Domains\Shared\Dto\ProfileDto;
 use Illuminate\Support\Facades\DB;
@@ -18,6 +19,7 @@ class CollaborativeStoryParticipantService
     public function __construct(
         private readonly ProfilePublicApi $profiles,
         private readonly CollaborativeStoryPlanningService $planning,
+        private readonly ActivityLock $lock,
     ) {}
 
     public function participantFor(int $activityId, int $userId): ?CollaborativeStoryParticipant
@@ -42,11 +44,18 @@ class CollaborativeStoryParticipantService
         $participant->update(['availability' => $availability]);
     }
 
-    /** Signs out, and releases the member from the activity's unpublished chapters. */
+    /**
+     * Signs out, and releases the member from the activity's unpublished chapters.
+     * Always under the activity lock, taken first: a planning save in flight cannot
+     * make them a plume once they have left.
+     */
     public function leave(int $activityId, int $userId): void
     {
         DB::transaction(function () use ($activityId, $userId) {
-            $this->planning->releaseWriter($userId, $activityId);
+            $activity = $this->lock->lock($activityId);
+            if ($activity !== null) {
+                $this->planning->releaseWriter($activity, $userId);
+            }
             CollaborativeStoryParticipant::query()
                 ->where('activity_id', $activityId)
                 ->where('user_id', $userId)
@@ -79,11 +88,30 @@ class CollaborativeStoryParticipantService
             ->all();
     }
 
-    /** Every sign-up of a user who was deactivated or deleted, and their unpublished chapters. */
+    /**
+     * Every sign-up of a user who was deactivated or deleted, and their unpublished
+     * chapters. The activities are read before the transaction, then locked first in
+     * ascending id order.
+     */
     public function removeUser(int $userId): void
     {
-        DB::transaction(function () use ($userId) {
-            $this->planning->releaseWriter($userId);
+        $activityIds = CollaborativeStoryParticipant::query()
+            ->where('user_id', $userId)
+            ->pluck('activity_id')
+            ->map(fn ($id) => (int) $id)
+            ->merge($this->planning->activityIdsOf($userId))
+            ->unique()
+            ->sort()
+            ->values()
+            ->all();
+
+        DB::transaction(function () use ($userId, $activityIds) {
+            foreach ($activityIds as $id) {
+                $activity = $this->lock->lock($id);
+                if ($activity !== null) {
+                    $this->planning->releaseWriter($activity, $userId);
+                }
+            }
             CollaborativeStoryParticipant::query()->where('user_id', $userId)->delete();
         });
     }

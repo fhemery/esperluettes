@@ -17,8 +17,9 @@ use Illuminate\Validation\ValidationException;
  * The only place that sees an activity's old and new dates together (`persistConfig()`
  * runs after the row is updated). Refuses reopening a finished activity whose story is
  * used elsewhere, and dates that would strand an unpublished planned chapter outside
- * the active period. Takes the activity lock first, so a planning save in flight is
- * waited for.
+ * the active period. The activity form's transaction has already read the activity, so
+ * its snapshot may predate a planning save: the activity lock waits for that save, and
+ * the planning and settings rows are read with `lockForUpdate()` to see it.
  */
 class GuardCollaborativeActivityDates
 {
@@ -54,7 +55,7 @@ class GuardCollaborativeActivityDates
             return;
         }
 
-        $storyId = $this->config->settingsFor($activity->id)?->base_story_id;
+        $storyId = $this->config->settingsFor($activity->id, lock: true)?->base_story_id;
         $other = $storyId !== null ? $this->config->otherActivityUsing($storyId, $activity->id) : null;
         if ($other !== null) {
             $field = $activity->isDirty('active_ends_at') ? 'active_ends_at' : 'archived_at';
@@ -65,7 +66,7 @@ class GuardCollaborativeActivityDates
     private function guardPlanning(Activity $activity): void
     {
         $open = array_filter(
-            $this->reader->read($activity)->chapters,
+            $this->reader->read($activity, lock: true)->chapters,
             fn ($state) => ! $state->isPublished,
         );
         if ($open === []) {

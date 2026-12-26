@@ -213,6 +213,18 @@ describe('Planning form on the edit page', function () {
             ->assertSee('cs_planning_count', false);
     });
 
+    it('hides the prepare box from a reactive row count, not from $refs', function () {
+        $cs = createCollaborativeStory($this);
+
+        $this->actingAs(moderator($this))
+            ->get(route('calendar.admin.activities.edit', $cs->activity))
+            ->assertOk()
+            ->assertSee('rowCount: 0,', false)
+            ->assertSee('x-show="rowCount === 0"', false)
+            ->assertSee('rowCount--;', false)
+            ->assertDontSee('$refs.rows.children', false);
+    });
+
     it('is not shown on the create page', function () {
         app()->setLocale('fr');
 

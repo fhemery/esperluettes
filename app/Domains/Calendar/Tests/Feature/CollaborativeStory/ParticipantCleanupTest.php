@@ -51,4 +51,20 @@ describe('Collaborative story participant cleanup', function () {
         // Leaving one activity keeps the other; losing the account loses both.
         expect($writers($elsewhere))->toBe($how === 'leave' ? [$alice->id] : []);
     })->with(['leave', UserDeactivated::class, UserDeleted::class]);
+
+    it('locks the activity as the first query of the withdrawal, even with no chapter', function (string $how) {
+        $cs = createCollaborativeStory($this);
+        $alice = alice($this);
+        joinCollaborativeStory($cs->id, $alice->id);
+        $queries = firstTransactionQueries();
+
+        match ($how) {
+            'leave' => $this->actingAs($alice)->delete(route('collaborative-story.participants.destroy', $cs->id))->assertRedirect(),
+            default => dispatchEvent(new $how($alice->id)),
+        };
+
+        expect($queries())->not->toBeEmpty()
+            ->and($queries()[0])->toContain('calendar_activities');
+        expect(CollaborativeStoryParticipant::query()->where('user_id', $alice->id)->exists())->toBeFalse();
+    })->with(['leave', UserDeactivated::class, UserDeleted::class]);
 });

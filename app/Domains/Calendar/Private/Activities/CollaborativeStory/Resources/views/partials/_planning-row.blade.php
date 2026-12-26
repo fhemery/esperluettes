@@ -99,7 +99,7 @@
 
             @if($state === null)
                 <button type="button" class="text-sm underline self-start"
-                    x-on:click="$el.closest('[data-planning-row]').remove()">{{ __($lang . 'remove') }}</button>
+                    x-on:click="rowCount--; $el.closest('[data-planning-row]').remove()">{{ __($lang . 'remove') }}</button>
             @else
                 <div class="flex flex-col gap-2" data-testid="cs-planning-remove">
                     <button type="button" class="text-sm underline self-start" x-show="!confirming" x-on:click="confirming = true">{{ __($lang . 'remove') }}</button>

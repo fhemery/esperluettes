@@ -43,9 +43,13 @@ class CollaborativeStoryConfigService
         private readonly ActivityLock $lock,
     ) {}
 
-    public function settingsFor(int $activityId): ?CollaborativeStorySettings
+    /** `$lock`: read with `lockForUpdate()`, for a transaction that read before the activity lock. */
+    public function settingsFor(int $activityId, bool $lock = false): ?CollaborativeStorySettings
     {
-        return CollaborativeStorySettings::query()->where('activity_id', $activityId)->first();
+        return CollaborativeStorySettings::query()
+            ->where('activity_id', $activityId)
+            ->when($lock, fn ($q) => $q->lockForUpdate())
+            ->first();
     }
 
     /** The account set in the site parameter, or null when none is set. */

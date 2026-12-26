@@ -28,11 +28,16 @@ class CollaborativeStoryPlanningReader
 
     public function __construct(private readonly StoryPublicApi $stories) {}
 
-    public function read(Activity $activity): Planning
+    /**
+     * `$lock`: read the planned chapters and their plumes with `lockForUpdate()`, for a
+     * caller whose transaction read before taking the activity lock (MySQL snapshot).
+     */
+    public function read(Activity $activity, bool $lock = false): Planning
     {
         $planned = PlannedChapter::query()
             ->where('activity_id', $activity->id)
-            ->with('writers')
+            ->when($lock, fn ($q) => $q->lockForUpdate())
+            ->with(['writers' => fn ($q) => $lock ? $q->lockForUpdate() : $q])
             ->orderBy('position')
             ->get();
 

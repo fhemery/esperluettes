@@ -13,8 +13,10 @@ use App\Domains\Calendar\Private\Activities\CollaborativeStory\Services\Collabor
 use App\Domains\Calendar\Private\Activities\CollaborativeStory\Support\Planning;
 use App\Domains\Calendar\Private\Models\Activity;
 use App\Domains\Story\Public\Api\StoryPublicApi;
+use Illuminate\Database\Events\TransactionBeginning;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Testing\TestResponse;
 use Illuminate\Validation\ValidationException;
 use Tests\TestCase;
@@ -271,4 +273,54 @@ function failChapterCredits(): void
     $mock = Mockery::mock(StoryPublicApi::class, array_map(fn ($p) => app($p->getType()->getName()), $parameters))->makePartial();
     $mock->shouldReceive('appendChapterCredit')->andThrow(new RuntimeException('credit failed'));
     app()->instance(StoryPublicApi::class, $mock);
+}
+
+/**
+ * Record the SQL of the first transaction opened from now on, savepoints left out.
+ * Returns a closure giving the queries recorded so far.
+ *
+ * @return Closure(): list<string>
+ */
+function firstTransactionQueries(): Closure
+{
+    $state = (object) ['started' => false, 'queries' => []];
+    Event::listen(TransactionBeginning::class, function () use ($state) {
+        $state->started = true;
+    });
+    DB::listen(function ($query) use ($state) {
+        if ($state->started && ! str_contains(strtolower($query->sql), 'savepoint')) {
+            $state->queries[] = $query->sql;
+        }
+    });
+
+    return fn (): array => $state->queries;
+}
+
+/**
+ * Bind a partial reader and a partial config service that record whether the
+ * planned chapters and the settings row were read with a lock.
+ * Returns { reads, settings }: lists of the `lock` arguments passed.
+ */
+function spyLockedReads(): object
+{
+    $seen = (object) ['reads' => [], 'settings' => []];
+
+    $reader = Mockery::mock(CollaborativeStoryPlanningReader::class, [app(StoryPublicApi::class)])->makePartial();
+    $reader->shouldReceive('read')->andReturnUsing(function (Activity $activity, bool $lock = false) use ($seen) {
+        $seen->reads[] = $lock;
+
+        return (new CollaborativeStoryPlanningReader(app(StoryPublicApi::class)))->read($activity, $lock);
+    });
+    app()->instance(CollaborativeStoryPlanningReader::class, $reader);
+
+    $config = app(CollaborativeStoryConfigService::class);
+    $spy = Mockery::mock($config)->makePartial();
+    $spy->shouldReceive('settingsFor')->andReturnUsing(function (int $activityId, bool $lock = false) use ($seen, $config) {
+        $seen->settings[] = $lock;
+
+        return $config->settingsFor($activityId, $lock);
+    });
+    app()->instance(CollaborativeStoryConfigService::class, $spy);
+
+    return $seen;
 }

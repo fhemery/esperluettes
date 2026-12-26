@@ -41,6 +41,23 @@ describe('Collaborative story activity date guard', function () {
         expect($cs->activity->fresh()->active_starts_at->equalTo($cs->activity->active_starts_at))->toBeTrue();
     });
 
+    it('reads the planning and the settings row with a lock, the form having read the activity first', function () {
+        $cs = createCollaborativeStory($this, [
+            'preview_starts_at' => now()->subDays(20),
+            'active_starts_at' => now()->subDays(15),
+            'active_ends_at' => now()->subDay(),
+        ]);
+        planChapter($cs, ['writing_ends_at' => now()->addDays(8), 'publishes_at' => now()->addDays(10)]);
+        $seen = spyLockedReads();
+
+        updateCollaborativeStory($this, $cs, moderator($this), extra: ['active_ends_at' => now()->addDays(11)->format('Y-m-d\TH:i')])
+            ->assertSessionHasNoErrors();
+
+        // The observer's reads: one planning read and one settings read (reopening), both locked.
+        expect($seen->reads)->toContain(true)->not->toContain(false);
+        expect($seen->settings)->toContain(true);
+    });
+
     it('ignores published chapters', function () {
         $cs = createCollaborativeStory($this);
         publishedPlannedChapter($this, $cs, ['writing_ends_at' => now()->addDays(8), 'publishes_at' => now()->addDays(10)]);

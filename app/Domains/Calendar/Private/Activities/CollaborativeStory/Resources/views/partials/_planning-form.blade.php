@@ -24,10 +24,12 @@
       x-data="{
           next: {{ $highest + 1 }},
           count: 5,
+          rowCount: {{ count($planning->chapters) + count($newKeys) }},
           add() {
               const html = this.$refs.template.innerHTML.replaceAll('__KEY__', 'new-' + this.next);
               this.next++;
               this.$refs.rows.insertAdjacentHTML('beforeend', html);
+              this.rowCount++;
           },
           prepare() {
               const n = Math.max(1, Math.min(50, parseInt(this.count, 10) || 1));
@@ -46,7 +48,7 @@
     @endif
 
     @if($planning->isEmpty() && $newKeys === [] && ! $closed)
-        <div class="flex flex-wrap items-end gap-2" x-ref="prepareBox" x-show="$refs.rows.children.length === 0">
+        <div class="flex flex-wrap items-end gap-2" x-ref="prepareBox" x-show="rowCount === 0">
             <div>
                 <x-shared::input-label for="cs_planning_count">{{ __($lang . 'count_label') }}</x-shared::input-label>
                 <input id="cs_planning_count" type="number" min="1" max="50" x-model="count"

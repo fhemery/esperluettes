@@ -97,36 +97,38 @@ class CollaborativeStoryPlanningService
     }
 
     /**
-     * Take a user off every unpublished chapter they are assigned to, in one
-     * activity or in all. Activity locks are taken in ascending id order.
+     * The activities where a user is a plume, ascending. A plain read: call it before
+     * the transaction that locks them, never inside it.
+     *
+     * @return list<int>
      */
-    public function releaseWriter(int $userId, ?int $activityId = null): void
+    public function activityIdsOf(int $userId): array
     {
-        DB::transaction(function () use ($userId, $activityId) {
-            $activityIds = PlannedChapterWriter::query()
-                ->join('calendar_collaborative_story_chapters as pc', 'pc.id', '=', 'calendar_collaborative_story_chapter_writers.planned_chapter_id')
-                ->where('calendar_collaborative_story_chapter_writers.user_id', $userId)
-                ->when($activityId !== null, fn ($q) => $q->where('pc.activity_id', $activityId))
-                ->distinct()
-                ->orderBy('pc.activity_id')
-                ->pluck('pc.activity_id');
+        return PlannedChapterWriter::query()
+            ->join('calendar_collaborative_story_chapters as pc', 'pc.id', '=', 'calendar_collaborative_story_chapter_writers.planned_chapter_id')
+            ->where('calendar_collaborative_story_chapter_writers.user_id', $userId)
+            ->distinct()
+            ->orderBy('pc.activity_id')
+            ->pluck('pc.activity_id')
+            ->map(fn ($id) => (int) $id)
+            ->all();
+    }
 
-            foreach ($activityIds as $id) {
-                $activity = $this->lock->lock((int) $id);
-                if ($activity === null) {
-                    continue;
-                }
-
-                foreach ($this->reader->read($activity)->chapters as $state) {
-                    if (! $state->isPublished) {
-                        PlannedChapterWriter::query()
-                            ->where('planned_chapter_id', $state->chapter->id)
-                            ->where('user_id', $userId)
-                            ->delete();
-                    }
-                }
+    /**
+     * Take a user off every unpublished chapter of an activity. The caller holds the
+     * activity lock (`ActivityLock`, first statement of its transaction); the planning
+     * is still read with `lockForUpdate()`, so no earlier snapshot can hide a row.
+     */
+    public function releaseWriter(Activity $locked, int $userId): void
+    {
+        foreach ($this->reader->read($locked, lock: true)->chapters as $state) {
+            if (! $state->isPublished && in_array($userId, $state->writerIds, true)) {
+                PlannedChapterWriter::query()
+                    ->where('planned_chapter_id', $state->chapter->id)
+                    ->where('user_id', $userId)
+                    ->delete();
             }
-        });
+        }
     }
 
     /**

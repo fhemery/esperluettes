@@ -57,8 +57,14 @@ section you just wrote.
 - `save()` takes `$rows` keyed by planned-chapter id (int or string) or `new-N`; dates are
   parsed with `Carbon::parse` as the registration deadline is, and cut to the minute. A
   « future » date may be the current minute. Errors: error bag `planning`.
-- `releaseWriter()` reads the activity ids first, then locks each in ascending order and
-  deletes under that lock; `leave()` and `removeUser()` wrap it with the sign-out row delete.
+- `releaseWriter(Activity $locked, int $userId)` expects the caller to hold the activity
+  lock and reads the planning with `lockForUpdate()` (A33). `leave()` always locks the
+  activity first; `removeUser()` reads its activity ids (sign-ups and `activityIdsOf()`)
+  before its transaction, then locks them in ascending order. Both delete the sign-up rows
+  in the same transaction.
+- `CollaborativeStoryPlanningReader::read($activity, lock: true)` and
+  `settingsFor($id, lock: true)` are for a transaction that read before the activity lock
+  (the date observer, §2.3.4 rule 2).
 - `storyChapterFor()` (CST/helpers.php) gives each Story chapter a fresh author
   (`auteurN@example.com`), so tests can still create `alice`, `bob` and `carol` freely.
 
@@ -1143,6 +1149,7 @@ Each is a decision the user may want to reverse — WRAP surfaces them.
 | A30 | In a draft save the title is only trimmed, as in the ordinary form; a title or text is blank when nothing is left after stripping tags, decoding entities and trimming spaces and U+00A0 | BUILD 2 | Yes |
 | A31 | The mention's alphabetical order ignores case and accents (`Str::ascii`); a plume with no profile left is not named, and with none named no line is added | BUILD 6 | Yes |
 | A32 | `settle()` reads outside any transaction before the planning save's own one, so « the lock is the first statement » holds for the save's transaction, not for the whole call; the Phase 3 test was narrowed to that | BUILD 6 | Yes |
+| A33 | `releaseWriter()` takes the locked activity, not `?int $activityId`: the withdrawal must lock the activity as the first statement of its own transaction, so the caller locks and the plain read of a user's activities (`activityIdsOf()`) runs before that transaction | BUILD fix 3–6 | Yes |
 
 ## 5. Build & verify log
 
@@ -1172,3 +1179,8 @@ results go here too, under their id.
   `settle()`), `RecordPlannedChapterPublication` on `ChapterPublished`, `settle()` first in the
   planning save; the 12 planned tests in `WritersCreditTest` pass; gate green. The Phase 3 test
   « lock is the first query » now looks inside the save's transaction (A32).
+- **Fix 3–6** (2026-12-26), after verify: withdrawal (`leave()`, `removeUser()`) always locks
+  the activity first and reads the planning with `lockForUpdate()` (A33); the date observer
+  reads the planning and the settings row with `lockForUpdate()`; the « Préparer » box hides
+  on a reactive `rowCount`. New tests in `ParticipantCleanupTest`, `ActivityDateGuardTest`,
+  `PlanningAdminTest`; Calendar 567 passed.
