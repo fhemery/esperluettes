@@ -54,6 +54,8 @@ return [
         'participants_title' => 'Inscrits',
         'participants_empty' => 'Personne ne s\'est encore inscrit.',
         'participants_count' => ':count inscrit·e(s)',
+        'base_story_locked_title' => 'Histoire de base',
+        'base_story_shared_warning' => 'Cette histoire est aussi utilisée par l\'activité « :name ». Le planning ne pourra pas être enregistré tant que les deux activités la partagent.',
         'base_story_deleted' => 'L\'histoire de base a été supprimée. Choisissez-en une autre ou videz le champ.',
     ],
 
@@ -67,6 +69,7 @@ return [
             'writing' => 'En cours d\'écriture',
         ],
         'error' => [
+            'story_shared' => 'L\'histoire est aussi utilisée par l\'activité « :name » : le planning ne peut pas être enregistré tant que les deux activités la partagent.',
             'finished' => 'L\'activité est terminée : son planning ne peut plus être modifié.',
             'too_many' => 'Un planning compte au plus :max chapitres.',
             'date_required' => 'Indiquez une date et une heure.',
@@ -80,6 +83,11 @@ return [
     ],
 
     'validation' => [
+        'story_shared' => 'Cette histoire est déjà utilisée par l\'activité « :name ».',
+        'base_story_locked' => 'Des chapitres ont déjà été écrits pour cette histoire : elle ne peut plus être changée.',
+        'reopen_story_shared' => 'Cette activité ne peut pas être rouverte : son histoire est déjà utilisée par l\'activité « :name ».',
+        'end_before_publication' => 'Cette date précède la publication d\'un chapitre prévu : modifiez d\'abord le planning.',
+        'start_after_deadline' => 'Cette date suit la fin d\'écriture d\'un chapitre prévu : modifiez d\'abord le planning.',
         'availability_required' => 'Indiquez vos disponibilités.',
         'availability_max' => 'Vos disponibilités ne peuvent pas dépasser 1000 caractères.',
         'garden_undefined' => 'Compte officiel du Jardin non défini. Demandez la création à un admin',

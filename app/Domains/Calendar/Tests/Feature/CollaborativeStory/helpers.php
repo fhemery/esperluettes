@@ -220,3 +220,12 @@ function readPlanning(object $cs): Planning
 {
     return app(CollaborativeStoryPlanningReader::class)->read($cs->activity->fresh());
 }
+
+/** The activity row and its settings row, raw, to prove a refused save changed nothing. */
+function activityAndSettingsRows(int $activityId): array
+{
+    return [
+        DB::table('calendar_activities')->where('id', $activityId)->first(),
+        DB::table('calendar_collaborative_story_settings')->where('activity_id', $activityId)->first(),
+    ];
+}

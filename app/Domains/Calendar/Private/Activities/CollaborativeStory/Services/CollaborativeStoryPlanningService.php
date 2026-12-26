@@ -33,6 +33,7 @@ class CollaborativeStoryPlanningService
     public function __construct(
         private readonly ActivityLock $lock,
         private readonly CollaborativeStoryPlanningReader $reader,
+        private readonly CollaborativeStoryConfigService $config,
     ) {}
 
     /**
@@ -49,6 +50,12 @@ class CollaborativeStoryPlanningService
 
             if (ActivityFinished::check($activity->active_ends_at, $activity->archived_at)) {
                 $this->refuse(['planning' => __(self::LANG . 'finished')]);
+            }
+
+            $storyId = $this->config->settingsFor($activity->id)?->base_story_id;
+            $other = $storyId !== null ? $this->config->otherActivityUsing($storyId, $activity->id) : null;
+            if ($other !== null) {
+                $this->refuse(['planning' => __(self::LANG . 'story_shared', ['name' => $other->name])]);
             }
 
             $existing = [];

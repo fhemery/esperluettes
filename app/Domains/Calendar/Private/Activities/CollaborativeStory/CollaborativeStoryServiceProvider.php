@@ -8,6 +8,8 @@ use App\Domains\Auth\Public\Events\UserDeactivated;
 use App\Domains\Auth\Public\Events\UserDeleted;
 use App\Domains\Calendar\Private\Activities\CollaborativeStory\Listeners\RemoveParticipantOnUserRemoved;
 use App\Domains\Calendar\Private\Activities\CollaborativeStory\Services\CollaborativeStoryConfigService;
+use App\Domains\Calendar\Private\Activities\CollaborativeStory\Observers\GuardCollaborativeActivityDates;
+use App\Domains\Calendar\Private\Models\Activity;
 use App\Domains\Config\Public\Api\ConfigPublicApi;
 use App\Domains\Config\Public\Contracts\ConfigParameterDefinition;
 use App\Domains\Config\Public\Contracts\ConfigParameterVisibility;
@@ -29,6 +31,8 @@ class CollaborativeStoryServiceProvider extends ServiceProvider
 
         Blade::componentNamespace('App\\Domains\\Calendar\\Private\\Activities\\CollaborativeStory\\View\\Components', 'collaborative-story');
         Blade::anonymousComponentPath($base . '/Resources/views/components', 'collaborative-story');
+
+        Activity::observe(GuardCollaborativeActivityDates::class);
 
         $this->registerEventListeners();
         $this->registerConfigParameters();

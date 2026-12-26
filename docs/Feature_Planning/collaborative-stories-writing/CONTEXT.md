@@ -17,6 +17,15 @@ assumption most likely to be reversed, something deliberately left out, what to
 double-check. Newest entry first; 3–8 lines each; never a summary of the
 section you just wrote.
 
+### BUILD phase 4 → next (2026-12-26)
+
+- `writing_started_at` is read-only here: nothing sets it yet. Phase 8 must set it under the
+  activity lock at the first saved text.
+- The date observer locks the activity itself and reads the planning through the reader. The
+  reopening check uses the settings row's *old* story (the form's new story is checked by
+  `saveSettings()` afterwards), so reopening while swapping story at once is refused: stricter.
+- Tests run with a locale that prints lang keys, not French: assert on keys / test ids.
+
 ### BUILD phase 3 → next (2026-12-26)
 
 - `CollaborativeStoryPlanningReader::read()` is the only place statuses are computed; a
@@ -1130,3 +1139,7 @@ results go here too, under their id.
   `CollaborativeStoryPlanningService` (`save()`, `releaseWriter()`), plume release in
   `leave()` / `removeUser()`; `PlanningSaveTest`, `PlanningStatusTest` and the cleanup test
   pass; migrate / rollback / migrate on MySQL dev passes. Nothing contradicted the plan.
+- **Phase 4** (2026-12-26): `otherActivityUsing()`, lock + settings-row lock + story-shared and
+  base-story-lock refusals in `saveSettings()`, `GuardCollaborativeActivityDates` observer,
+  shared-story refusal in `PlanningService::save()`, config panel warning / locked view;
+  `OneStoryRuleTest`, `BaseStoryLockTest`, `ActivityDateGuardTest` pass, gate green.

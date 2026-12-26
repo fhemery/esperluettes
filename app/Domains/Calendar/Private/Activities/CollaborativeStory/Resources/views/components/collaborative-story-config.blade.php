@@ -56,6 +56,27 @@
         <x-shared::input-error :messages="$errors->get('collaborative_story.registration_ends_at')" class="mt-1" />
     </div>
 
+    @php
+        $writingStarted = $settings?->writing_started_at !== null;
+        $otherActivity = ($activity && $baseStoryId !== null)
+            ? $configService->otherActivityUsing($baseStoryId, $activity->id)
+            : null;
+    @endphp
+
+    @if($otherActivity)
+        <p class="text-sm text-warning" data-testid="cs-story-shared">
+            {{ __('collaborative-story::collaborative-story.config.base_story_shared_warning', ['name' => $otherActivity->name]) }}
+        </p>
+    @endif
+
+    @if($writingStarted)
+        {{-- No field is posted: an absent base_story_id means « keep » (and the service refuses a forged change). --}}
+        <div class="max-w-md flex flex-col gap-1" data-testid="cs-story-locked">
+            <p class="text-sm font-medium">{{ __('collaborative-story::collaborative-story.config.base_story_label') }}</p>
+            <p class="text-sm">{{ $baseStory?->title ?? __('collaborative-story::collaborative-story.config.base_story_deleted_option') }}</p>
+            <p class="text-xs text-fg/60">{{ __('collaborative-story::collaborative-story.validation.base_story_locked') }}</p>
+        </div>
+    @else
     {{-- Only the select of the chosen source is enabled, so only it is posted. --}}
     <fieldset class="max-w-md flex flex-col gap-2" x-data="{ source: @js($source) }" data-testid="cs-story-field">
         <legend class="text-sm font-medium">{{ __('collaborative-story::collaborative-story.config.base_story_label') }}</legend>
@@ -111,6 +132,7 @@
         @endif
         <x-shared::input-error :messages="$errors->get('collaborative_story.base_story_id')" class="mt-1" />
     </fieldset>
+    @endif
 </div>
 
 @if($activity)
