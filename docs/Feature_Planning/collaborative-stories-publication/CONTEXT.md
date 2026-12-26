@@ -17,6 +17,11 @@ assumption most likely to be reversed, something deliberately left out, what to
 double-check. Newest entry first; 3–8 lines each; never a summary of the
 section you just wrote.
 
+### BUILD phase 1 → phase 2 (2026-12-26)
+
+- `StoryPublicApi::publishChapterDraft()` is in: it locks the chapter inside its own transaction (nests as a savepoint under Calendar's outer one). It does not check order or date; Calendar must.
+- Blank test uses the stored `content` column (rendered HTML), so a block document of images only is refused, a caption counts.
+
 ### DESIGN+PLAN → BUILD (2026-12-26)
 
 - **Riskiest: phase 2.** A wrong publication notifies readers and cannot be taken back. The whole D4 rule is one SQL comparison on `automatic_after`; keep it in SQL (§2.2: a check that runs after the code is deployed but before the migration must publish nothing).
@@ -357,7 +362,7 @@ as in the previous slice. VERIFY sees the published chapter and the planning in 
 
 | # | Phase | Size | Depends on | Status |
 |---|-------|------|------------|--------|
-| 1 | Story: publish a draft for another domain | S | — | TODO |
+| 1 | Story: publish a draft for another domain | S | — | DONE |
 | 2 | Calendar: which chapter is due, and the mise en service — **risky** | M | 1 | TODO |
 | 3 | Calendar: scheduled command, sentence removed, docs | S | 2 | TODO |
 
@@ -561,4 +566,4 @@ One line per phase or checkpoint as it lands (commit sha, gate result,
 anything that contradicted the plan), then VERIFY's result block. Checkpoint
 results go here too, under their id.
 
-_Not written yet._
+- Phase 1 DONE: `publishChapterDraft()`, 11 tests in `StoryPublicApiPublishDraftTest`, gate green. No deviation.

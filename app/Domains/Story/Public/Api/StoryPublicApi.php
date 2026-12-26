@@ -152,6 +152,21 @@ class StoryPublicApi
     }
 
     /**
+     * Publish a never-published chapter now, as a scheduled publication does
+     * (authors and reading-list subscribers notified, no credit spent). True
+     * when this call published it. False, nothing changed, when the story is
+     * deleted, `$ownerId` is not an author, the chapter is missing, of another
+     * story, ever published (even withdrawn since), has its own `publish_at`,
+     * or has a blank text (tags, spaces and non-breaking spaces ignored; images
+     * alone are blank). It checks neither order nor date. Pass `$ownerId` from
+     * the caller's own records, never a request.
+     */
+    public function publishChapterDraft(int $storyId, int $ownerId, int $chapterId): bool
+    {
+        return $this->drafts->publish($storyId, $ownerId, $chapterId);
+    }
+
+    /**
      * Append a plain-text line (escaped here) as one paragraph after the note of
      * a chapter published once. No event; `last_edited_at` untouched. False when
      * the chapter is missing, of another story, or never published.

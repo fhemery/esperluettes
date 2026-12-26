@@ -97,6 +97,36 @@ class ChapterDraftService
     }
 
     /**
+     * Publishes a never-published chapter now, like a scheduled publication.
+     * False, with nothing changed, when the story is unavailable or `$ownerId`
+     * is not an author, the chapter is missing, of another story, ever
+     * published, has its own `publish_at`, or has a blank text.
+     */
+    public function publish(int $storyId, int $ownerId, int $chapterId): bool
+    {
+        return DB::transaction(function () use ($storyId, $ownerId, $chapterId) {
+            if (!$this->availableStory($storyId, $ownerId)) {
+                return false;
+            }
+
+            $chapter = Chapter::query()->whereKey($chapterId)->lockForUpdate()->first();
+            if (
+                !$chapter
+                || (int) $chapter->story_id !== $storyId
+                || $this->wasEverPublished($chapter)
+                || $chapter->publish_at !== null
+                || $this->isBlank((string) $chapter->content)
+            ) {
+                return false;
+            }
+
+            $this->chapters->publishScheduledChapter($chapter);
+
+            return true;
+        });
+    }
+
+    /**
      * Appends `$line`, escaped, as one paragraph after the note of a chapter
      * published once. No event, `last_edited_at` untouched. False when the
      * chapter is missing, of another story or never published.
