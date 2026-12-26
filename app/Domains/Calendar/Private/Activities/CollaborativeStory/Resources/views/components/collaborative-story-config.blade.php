@@ -78,7 +78,7 @@
         </x-shared::input-label>
         <p class="text-xs text-fg/60">{{ __('collaborative-story::collaborative-story.config.base_story_hint') }}</p>
         <select id="cs_base_story_id" name="collaborative_story[base_story_id]"
-            class="mt-1 block w-full rounded-md border-border bg-surface-read text-on-surface">
+            class="mt-1 block w-full rounded-md border-border surface-read text-on-surface">
             <option value="">{{ __('collaborative-story::collaborative-story.config.base_story_none') }}</option>
             @if($attachedOutsideLists)
                 <option value="{{ $baseStoryId }}" @selected($selectedStoryId === (string) $baseStoryId)>

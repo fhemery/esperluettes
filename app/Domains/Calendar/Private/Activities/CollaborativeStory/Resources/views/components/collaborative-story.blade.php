@@ -49,7 +49,7 @@
                 @method('PUT')
 
                 <textarea id="cs_availability" name="availability" rows="5" maxlength="1000" required
-                    class="block w-full rounded-md border-border bg-surface-read text-on-surface">{{ old('availability', $participant->availability) }}</textarea>
+                    class="block w-full rounded-md border-border surface-read text-on-surface">{{ old('availability', $participant->availability) }}</textarea>
                 <x-shared::input-error :messages="$errors->get('availability')" />
 
                 <div class="flex justify-end">
@@ -92,7 +92,7 @@
                 @csrf
 
                 <textarea id="cs_availability" name="availability" rows="5" maxlength="1000" required
-                    class="block w-full rounded-md border-border bg-surface-read text-on-surface">{{ old('availability') }}</textarea>
+                    class="block w-full rounded-md border-border surface-read text-on-surface">{{ old('availability') }}</textarea>
                 <x-shared::input-error :messages="$errors->get('availability')" />
 
                 <div class="flex justify-end">

@@ -12,7 +12,7 @@ $stateLabel = match($activity->state) {
 <x-app-layout>
     <div class="container mx-auto px-4 py-6">
         <div class="flex flex-col gap-4">
-            <div class="flex items-center gap-3">
+            <div class="flex flex-wrap items-center gap-3">
                 <x-shared::title tag="h1" icon="event">
                     {{ $activity->name }}
                 </x-shared::title>

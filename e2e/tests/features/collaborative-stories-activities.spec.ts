@@ -115,7 +115,8 @@ test.describe('mobile (375px)', () => {
       viewport: { width: 375, height: 800 },
       storageState: storageStatePath('confirmed'),
     });
-    const page = new CollaborativeStoryActivityPage(await ctx.newPage(), CS.joined.slug);
+    const tab = await ctx.newPage();
+    const page = new CollaborativeStoryActivityPage(tab, CS.joined.slug);
     await page.goto();
     await expect(page.editPanel).toBeVisible();
     expect(await page.clippedElements()).toEqual([]);
@@ -123,8 +124,18 @@ test.describe('mobile (375px)', () => {
 
     await page.leaveButton.click();
     await expect(page.modal.panel).toBeVisible();
-    // The modal's own geometry is not asserted: `<x-shared::confirm-modal>` overflows
-    // the right edge at 375 px (shared component, reported as a finding at VERIFY).
+    // Wait for the enter transition to settle before measuring the card.
+    await expect(page.modal.panel).toHaveCSS('opacity', '1');
+    // The fixed overlay spans the layout viewport, which any overflowing element
+    // on the page (the state badge once did) widens past the screen.
+    const overflow = await tab.evaluate(
+      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    );
+    expect(overflow).toBeLessThanOrEqual(1);
+    const box = (await page.modal.panel.boundingBox())!;
+    expect(box.x).toBeGreaterThanOrEqual(0);
+    expect(box.x + box.width).toBeLessThanOrEqual(375);
+    expect(await page.clippedElements()).toEqual([]);
     await page.evidence('shot-activity-mobile-modal');
     await ctx.close();
   });
