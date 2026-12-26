@@ -65,7 +65,7 @@ Each type documents itself; the core knows nothing about what they do.
 
 - [Jardino](Private/Activities/Jardino/README.md) — a word-count writing challenge with a shared garden map.
 - [Secret Gift](Private/Activities/SecretGift/README.md) — a secret-santa-style gift exchange.
-- [Collaborative Story](Private/Activities/CollaborativeStory/README.md) — *Écriture collaborative*: members sign up with their availability; an optional base story, with an admin-only « Le Jardin » designation.
+- [Collaborative Story](Private/Activities/CollaborativeStory/README.md) — *Écriture collaborative*: members sign up with their availability; an optional base story, from the site's « Le Jardin » account (a Config parameter set by admins) or the gestionnaire's own.
 - [Quote Contest](Private/Activities/QuoteContest/README.md) — *Concours de citations*: readers enter passages from their quote book into admin-defined categories, then vote anonymously.
 
 ## Architecture Decisions
@@ -89,6 +89,7 @@ Each type documents itself; the core knows nothing about what they do.
 | Display names and profile links | Profile (`ProfilePublicApi`) | Author and submitter names are resolved live, never frozen into a row |
 | User notifications | Notification (`NotificationPublicApi`, `NotificationFactory`) | The contest's five notifications; the `calendar` group is domain-wide so a second activity reuses it |
 | Event bus subscription | Events (`EventBus`) | Cross-domain event wiring uses the shared event bus |
+| Site-wide parameters | Config (`ConfigPublicApi`) | Collaborative Story's « Le Jardin » account is set once for the site by admins |
 
 ## Admin Panel
 

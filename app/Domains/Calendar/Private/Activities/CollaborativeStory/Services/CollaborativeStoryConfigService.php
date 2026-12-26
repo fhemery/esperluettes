@@ -4,12 +4,12 @@ declare(strict_types=1);
 
 namespace App\Domains\Calendar\Private\Activities\CollaborativeStory\Services;
 
-use App\Domains\Auth\Public\Api\AuthPublicApi;
-use App\Domains\Auth\Public\Api\Roles;
 use App\Domains\Calendar\Private\Activities\CollaborativeStory\Models\CollaborativeStorySettings;
 use App\Domains\Calendar\Private\Models\Activity;
 use App\Domains\Calendar\Public\Contracts\ActivityState;
+use App\Domains\Config\Public\Api\ConfigPublicApi;
 use App\Domains\Shared\Contracts\ProfilePublicApi;
+use App\Domains\Shared\Dto\ProfileDto;
 use App\Domains\Story\Public\Api\StoryPublicApi;
 use App\Domains\Story\Public\Contracts\StorySummaryDto;
 use App\Domains\Story\Public\Contracts\UserStoryListItemDto;
@@ -21,17 +21,24 @@ use Illuminate\Validation\ValidationException;
  * window predicate every participant-facing screen consults.
  *
  * The only writer of the settings row, and so the one place that enforces which
- * story may be the base story (own story or one of « Le Jardin ») and that only
- * admins touch the « Le Jardin » designation.
+ * story may be the base story: one of the official « Le Jardin » account (a site
+ * parameter only admins change), or one the gestionnaire is the only author of.
  */
 class CollaborativeStoryConfigService
 {
+    /** Site parameter `calendar.collaborative_story_garden_user_id`; 0 means not defined. */
+    public const CONFIG_DOMAIN = 'calendar';
+    public const GARDEN_PARAMETER = 'collaborative_story_garden_user_id';
+
+    public const SOURCE_GARDEN = 'garden';
+    public const SOURCE_OWN = 'own';
+
     private const LANG = 'collaborative-story::collaborative-story.validation.';
 
     public function __construct(
-        private readonly AuthPublicApi $auth,
         private readonly StoryPublicApi $stories,
         private readonly ProfilePublicApi $profiles,
+        private readonly ConfigPublicApi $config,
     ) {}
 
     public function settingsFor(int $activityId): ?CollaborativeStorySettings
@@ -39,43 +46,35 @@ class CollaborativeStoryConfigService
         return CollaborativeStorySettings::query()->where('activity_id', $activityId)->first();
     }
 
-    /** Only admins and tech-admins set, change or remove the « Le Jardin » designation. */
-    public function mayDesignateGarden(): bool
+    /** The account set in the site parameter, or null when none is set. */
+    public function gardenUserId(): ?int
     {
-        return $this->auth->hasAnyRole([Roles::ADMIN, Roles::TECH_ADMIN]);
+        $id = (int) $this->config->getParameterValue(self::GARDEN_PARAMETER, self::CONFIG_DOMAIN);
+
+        return $id > 0 ? $id : null;
+    }
+
+    /** The official « Le Jardin » account, or null when none is set or it is deactivated or gone. */
+    public function gardenProfile(): ?ProfileDto
+    {
+        $id = $this->gardenUserId();
+
+        return $id !== null ? $this->profiles->getPublicProfile($id) : null;
     }
 
     /**
      * Create or update the activity's settings row. Runs inside the activity's
      * transaction: a refusal is a ValidationException that rolls everything back.
      *
+     * A changed story must match the chosen source (`story_source`): « Le Jardin »
+     * among its authors, or the actor as its only author. An unchanged story is
+     * kept as it is; an absent key keeps it, an empty one detaches it.
+     *
      * @param array<string,mixed> $config the panel's validated fields
-     * @param array<int,mixed> $designatedUserIds accounts picked in the designation field
      */
-    public function saveSettings(int $activityId, int $actorId, array $config, array $designatedUserIds): CollaborativeStorySettings
+    public function saveSettings(int $activityId, int $actorId, array $config): CollaborativeStorySettings
     {
         $current = $this->settingsFor($activityId);
-        $oldGarden = $current?->garden_user_id;
-
-        // 1. Designation: removal, else a picked account, else unchanged.
-        $picked = array_values(array_unique(array_map('intval', $designatedUserIds)));
-        if (count($picked) > 1) {
-            $this->refuse('target_users', 'garden_too_many');
-        }
-        $garden = match (true) {
-            ! empty($config['clear_garden']) => null,
-            $picked !== [] => $picked[0],
-            default => $oldGarden,
-        };
-        $gardenChanged = $garden !== $oldGarden;
-        if ($gardenChanged && ! $this->mayDesignateGarden()) {
-            $this->refuse('target_users', 'garden_not_allowed');
-        }
-        if ($gardenChanged && $garden !== null && $this->profiles->getPublicProfile($garden) === null) {
-            $this->refuse('target_users', 'garden_unknown');
-        }
-
-        // 2–4. Base story: an absent key keeps it, an empty one detaches it.
         $oldStory = $current?->base_story_id;
         $story = array_key_exists('base_story_id', $config)
             ? ($config['base_story_id'] === null ? null : (int) $config['base_story_id'])
@@ -84,21 +83,15 @@ class CollaborativeStoryConfigService
         if ($story === null) {
             $owner = null;
         } elseif ($story !== $oldStory) {
-            $owner = $this->ownerFor($story, $actorId, $garden)
-                ?? $this->refuse('collaborative_story.base_story_id', 'base_story_not_allowed');
+            $owner = $this->ownerFor($story, $actorId, $config['story_source'] ?? null);
         } else {
             $owner = $current?->base_story_owner_id;
-            if ($gardenChanged && $owner !== null && $owner === $oldGarden) {
-                $owner = $this->ownerFor($story, $actorId, $garden)
-                    ?? $this->refuse('collaborative_story.base_story_id', 'base_story_depends_on_garden');
-            }
         }
 
         return CollaborativeStorySettings::query()->updateOrCreate(
             ['activity_id' => $activityId],
             [
                 'registration_ends_at' => Carbon::parse($config['registration_ends_at']),
-                'garden_user_id' => $garden,
                 'base_story_id' => $story,
                 'base_story_owner_id' => $owner,
             ],
@@ -106,14 +99,14 @@ class CollaborativeStoryConfigService
     }
 
     /**
-     * The stories a gestionnaire may pick: their own (not co-authored with
-     * anyone) and those of the *saved* « Le Jardin » account.
+     * The stories a gestionnaire may pick: those of « Le Jardin », and their own
+     * (not co-authored with anyone, and not already a « Le Jardin » story).
      *
      * @return array{own: UserStoryListItemDto[], garden: UserStoryListItemDto[]}
      */
-    public function selectableStories(?CollaborativeStorySettings $settings, int $actorId): array
+    public function selectableStories(int $actorId): array
     {
-        $gardenId = $settings?->garden_user_id;
+        $gardenId = $this->gardenProfile()?->user_id;
         $garden = $gardenId !== null ? $this->stories->getStoriesForUser($gardenId) : [];
         $gardenIds = array_map(fn (UserStoryListItemDto $s) => $s->id, $garden);
 
@@ -152,23 +145,31 @@ class CollaborativeStoryConfigService
     }
 
     /**
-     * The account that makes the story acceptable: « Le Jardin » when it is one
-     * of its authors, the actor when they are its only author, else none.
-     * A deleted or unknown story has no authors.
+     * The account that makes the story acceptable for the chosen source, or a
+     * refusal. A deleted or unknown story has no authors.
      */
-    private function ownerFor(int $storyId, int $actorId, ?int $gardenId): ?int
+    private function ownerFor(int $storyId, int $actorId, ?string $source): int
     {
         $authors = $this->stories->getAuthorIds($storyId);
 
-        if ($gardenId !== null && in_array($gardenId, $authors, true)) {
-            return $gardenId;
+        if ($source === self::SOURCE_GARDEN) {
+            $gardenId = $this->gardenProfile()?->user_id;
+            if ($gardenId === null) {
+                $this->refuse('garden_undefined');
+            }
+
+            return in_array($gardenId, $authors, true) ? $gardenId : $this->refuse('base_story_not_garden');
         }
 
-        return $authors === [$actorId] ? $actorId : null;
+        if ($source === self::SOURCE_OWN) {
+            return $authors === [$actorId] ? $actorId : $this->refuse('base_story_not_own');
+        }
+
+        $this->refuse('story_source_required');
     }
 
-    private function refuse(string $field, string $key): never
+    private function refuse(string $key): never
     {
-        throw ValidationException::withMessages([$field => __(self::LANG . $key)]);
+        throw ValidationException::withMessages(['collaborative_story.base_story_id' => __(self::LANG . $key)]);
     }
 }

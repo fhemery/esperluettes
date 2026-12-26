@@ -25,7 +25,6 @@ describe('Collaborative story admin configuration', function () {
         expect($activity->activity_type)->toBe('collaborative-story')
             ->and($settings->activity_id)->toBe($activity->id)
             ->and($settings->registration_ends_at->format('Y-m-d H:i'))->toBe('2026-09-20 10:00')
-            ->and($settings->garden_user_id)->toBeNull()
             ->and($settings->base_story_id)->toBeNull();
     });
 

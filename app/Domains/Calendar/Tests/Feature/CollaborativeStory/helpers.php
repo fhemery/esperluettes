@@ -5,7 +5,9 @@ declare(strict_types=1);
 use App\Domains\Calendar\Private\Activities\CollaborativeStory\CollaborativeStoryRegistration;
 use App\Domains\Calendar\Private\Activities\CollaborativeStory\Models\CollaborativeStoryParticipant;
 use App\Domains\Calendar\Private\Activities\CollaborativeStory\Models\CollaborativeStorySettings;
+use App\Domains\Calendar\Private\Activities\CollaborativeStory\Services\CollaborativeStoryConfigService;
 use App\Domains\Calendar\Private\Models\Activity;
+use Illuminate\Support\Facades\Cache;
 use Tests\TestCase;
 
 /**
@@ -57,7 +59,7 @@ function collaborativeStoryFormPayload(array $overrides = [], array $config = []
 /**
  * Submit the activity edit form for `$cs` (from createCollaborativeStory) as
  * `$actor`, keeping its dates and deadline; `$config` adds panel fields and
- * `$extra` top-level fields such as `target_users`.
+ * `$extra` top-level fields.
  */
 function updateCollaborativeStory(TestCase $t, object $cs, $actor, array $config = [], array $extra = [])
 {
@@ -72,6 +74,17 @@ function updateCollaborativeStory(TestCase $t, object $cs, $actor, array $config
             'registration_ends_at' => $cs->settings->registration_ends_at->format('Y-m-d\TH:i'),
         ], $config),
     ], $extra));
+}
+
+/** Set the site's official « Le Jardin » account (null: not defined). */
+function setCollaborativeStoryGarden(?int $userId): void
+{
+    setParameterValue(
+        CollaborativeStoryConfigService::GARDEN_PARAMETER,
+        CollaborativeStoryConfigService::CONFIG_DOMAIN,
+        $userId ?? 0,
+    );
+    Cache::forget('config_parameters:values');
 }
 
 /** Sign `$userId` up to a collaborative-story activity, bypassing the routes. */

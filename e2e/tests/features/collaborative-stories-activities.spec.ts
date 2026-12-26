@@ -7,8 +7,8 @@ import { expect, test } from '../../support/test';
 /**
  * FEATURE — collaborative-stories-activities (temporary: deleted at WRAP).
  *
- * Browser-only behaviour: the create form's Alpine panel switch, the profile
- * picker, the leave confirm-modal and the mobile layout. Roles, validation,
+ * Browser-only behaviour: the create form's Alpine panel switch, the story
+ * source radio, the leave confirm-modal and the mobile layout. Roles, validation,
  * stored state and story states are feature tests in
  * app/Domains/Calendar/Tests/Feature/CollaborativeStory.
  */
@@ -43,18 +43,27 @@ test.describe('admin form', () => {
     await expect(admin).not.toHaveURL(/\/activities\/create$/);
   });
 
-  test('the picker finds an account, selecting it posts it, removal checkbox is offered', async ({ admin }) => {
+  test('the source radio switches between « Le Jardin » and own stories', async ({ admin }) => {
     const form = new AdminActivityFormPage(admin);
     await form.gotoEditByName(CS.open.name);
-    const field = admin.getByTestId('cs-garden-field');
-    await expect(field).toContainText('E2E Author');
+    const field = admin.getByTestId('cs-story-field');
+    const garden = field.getByRole('radio', { name: /Le Jardin/ });
+    const own = field.getByRole('radio', { name: 'Une de mes histoires' });
+    const gardenSelect = field.locator('#cs_base_story_garden');
+    const ownSelect = field.locator('#cs_base_story_own');
 
-    await field.getByRole('searchbox').fill('E2E Admin');
-    const option = field.getByRole('option', { name: /E2E Admin/ });
-    await expect(option).toBeVisible();
-    await option.click();
-    await expect(field.locator('input[name="target_users[]"]')).toHaveCount(1);
-    await expect(field.locator('input[name="collaborative_story[clear_garden]"]')).toBeVisible();
+    await expect(garden).toBeChecked();
+    await expect(field).toContainText('E2E Author');
+    await expect(gardenSelect).toBeVisible();
+    await expect(gardenSelect).toHaveValue(/\d+/);
+    await expect(ownSelect).toBeHidden();
+    await expect(ownSelect).toBeDisabled();
+
+    await own.check();
+    await expect(ownSelect).toBeVisible();
+    await expect(ownSelect).toBeEnabled();
+    await expect(gardenSelect).toBeHidden();
+    await expect(gardenSelect).toBeDisabled();
   });
 
   test('the edit page lists participants with their availability', async ({ admin }) => {

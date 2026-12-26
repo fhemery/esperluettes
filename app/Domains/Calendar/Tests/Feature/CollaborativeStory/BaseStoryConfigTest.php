@@ -3,88 +3,37 @@
 declare(strict_types=1);
 
 use App\Domains\Calendar\Private\Activities\CollaborativeStory\Models\CollaborativeStorySettings;
+use App\Domains\Calendar\Private\Activities\CollaborativeStory\Services\CollaborativeStoryConfigService;
 use App\Domains\Calendar\Private\Models\Activity;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
 uses(TestCase::class, RefreshDatabase::class);
 
-describe('Collaborative story « Le Jardin » designation', function () {
+describe('Collaborative story « Le Jardin » site parameter', function () {
 
-    it('an admin designates an account and a tech-admin changes it', function () {
+    it('is a site parameter an admin sets and a moderator cannot', function () {
+        $garden = alice($this);
+        $route = route('config.admin.parameters.update', [
+            'domain' => CollaborativeStoryConfigService::CONFIG_DOMAIN,
+            'key' => CollaborativeStoryConfigService::GARDEN_PARAMETER,
+        ]);
+
+        $this->actingAs(moderator($this))->putJson($route, ['value' => $garden->id]);
+        expect(app(CollaborativeStoryConfigService::class)->gardenUserId())->toBeNull();
+
+        $this->actingAs(admin($this))->putJson($route, ['value' => $garden->id])->assertOk();
+        expect(app(CollaborativeStoryConfigService::class)->gardenUserId())->toBe($garden->id);
+    });
+
+    it('the activity form carries no designation any more', function () {
         $cs = createCollaborativeStory($this);
-        $garden = alice($this);
-        $other = bob($this);
 
-        updateCollaborativeStory($this, $cs, admin($this), extra: ['target_users' => [$garden->id]])
-            ->assertSessionHasNoErrors();
-        expect($cs->settings->fresh()->garden_user_id)->toBe($garden->id);
-
-        updateCollaborativeStory($this, $cs, techAdmin($this), extra: ['target_users' => [$other->id]])
-            ->assertSessionHasNoErrors();
-        expect($cs->settings->fresh()->garden_user_id)->toBe($other->id);
-    });
-
-    it('a moderator cannot set, change or remove the designation', function () {
-        $cs = createCollaborativeStory($this);
-        $mod = moderator($this);
-        $garden = alice($this);
-        $other = bob($this);
-
-        updateCollaborativeStory($this, $cs, $mod, extra: ['target_users' => [$garden->id]])
-            ->assertSessionHasErrors(['target_users']);
-        expect($cs->settings->fresh()->garden_user_id)->toBeNull();
-
-        $cs->settings->update(['garden_user_id' => $garden->id]);
-
-        updateCollaborativeStory($this, $cs, $mod, extra: ['target_users' => [$other->id]])
-            ->assertSessionHasErrors(['target_users']);
-        expect($cs->settings->fresh()->garden_user_id)->toBe($garden->id);
-
-        updateCollaborativeStory($this, $cs, $mod, config: ['clear_garden' => '1'])
-            ->assertSessionHasErrors(['target_users']);
-        expect($cs->settings->fresh()->garden_user_id)->toBe($garden->id);
-    });
-
-    it('a refused designation on create leaves no activity behind', function () {
-        $garden = alice($this);
-
-        $this->actingAs(moderator($this))
-            ->post(route('calendar.admin.activities.store'), collaborativeStoryFormPayload(overrides: [
-                'target_users' => [$garden->id],
-            ]))
-            ->assertSessionHasErrors(['target_users']);
-
-        expect(Activity::query()->count())->toBe(0)
-            ->and(CollaborativeStorySettings::query()->count())->toBe(0);
-    });
-
-    it('refuses two accounts, an unknown account and a deactivated account', function () {
-        $cs = createCollaborativeStory($this);
-        $admin = admin($this);
-        $a = alice($this);
-        $b = bob($this);
-
-        updateCollaborativeStory($this, $cs, $admin, extra: ['target_users' => [$a->id, $b->id]])
-            ->assertSessionHasErrors(['target_users']);
-        updateCollaborativeStory($this, $cs, $admin, extra: ['target_users' => [999999]])
-            ->assertSessionHasErrors(['target_users']);
-
-        deactivateUser($b);
-        updateCollaborativeStory($this, $cs, $admin, extra: ['target_users' => [$b->id]])
-            ->assertSessionHasErrors(['target_users']);
-
-        expect($cs->settings->fresh()->garden_user_id)->toBeNull();
-    });
-
-    it('saving with nothing picked keeps the designation', function () {
-        $garden = alice($this);
-        $cs = createCollaborativeStory($this, settings: ['garden_user_id' => $garden->id]);
-
-        updateCollaborativeStory($this, $cs, admin($this))->assertSessionHasNoErrors();
-        updateCollaborativeStory($this, $cs, moderator($this))->assertSessionHasNoErrors();
-
-        expect($cs->settings->fresh()->garden_user_id)->toBe($garden->id);
+        $this->actingAs(admin($this))
+            ->get(route('calendar.admin.activities.edit', $cs->activity))
+            ->assertOk()
+            ->assertDontSee('target_users[]', false)
+            ->assertDontSee('collaborative_story[clear_garden]', false);
     });
 });
 
@@ -95,7 +44,7 @@ describe('Collaborative story base story', function () {
         $mod = moderator($this);
         $story = publicStory('Mon histoire', $mod->id);
 
-        updateCollaborativeStory($this, $cs, $mod, config: ['base_story_id' => $story->id])
+        updateCollaborativeStory($this, $cs, $mod, config: ['story_source' => 'own', 'base_story_id' => $story->id])
             ->assertSessionHasNoErrors();
 
         $settings = $cs->settings->fresh();
@@ -103,13 +52,14 @@ describe('Collaborative story base story', function () {
             ->and($settings->base_story_owner_id)->toBe($mod->id);
     });
 
-    it('a moderator attaches a story of the designated account, private or not', function () {
+    it('a moderator attaches a story of « Le Jardin », private or not', function () {
         $garden = alice($this);
-        $cs = createCollaborativeStory($this, settings: ['garden_user_id' => $garden->id]);
+        setCollaborativeStoryGarden($garden->id);
+        $cs = createCollaborativeStory($this);
         $mod = moderator($this);
 
         foreach ([publicStory('Publique', $garden->id), privateStory('Privée', $garden->id)] as $story) {
-            updateCollaborativeStory($this, $cs, $mod, config: ['base_story_id' => $story->id])
+            updateCollaborativeStory($this, $cs, $mod, config: ['story_source' => 'garden', 'base_story_id' => $story->id])
                 ->assertSessionHasNoErrors();
 
             $settings = $cs->settings->fresh();
@@ -118,17 +68,70 @@ describe('Collaborative story base story', function () {
         }
     });
 
-    it('refuses a story of any other member, for a moderator and for an admin', function () {
+    it('a story must match the chosen source', function () {
         $garden = alice($this);
-        $cs = createCollaborativeStory($this, settings: ['garden_user_id' => $garden->id]);
+        setCollaborativeStoryGarden($garden->id);
+        $cs = createCollaborativeStory($this);
+        $mod = moderator($this);
+        $own = publicStory('La mienne', $mod->id);
+        $gardens = publicStory('Du jardin', $garden->id);
+
+        updateCollaborativeStory($this, $cs, $mod, config: ['story_source' => 'garden', 'base_story_id' => $own->id])
+            ->assertSessionHasErrors(['collaborative_story.base_story_id']);
+        updateCollaborativeStory($this, $cs, $mod, config: ['story_source' => 'own', 'base_story_id' => $gardens->id])
+            ->assertSessionHasErrors(['collaborative_story.base_story_id']);
+        updateCollaborativeStory($this, $cs, $mod, config: ['base_story_id' => $own->id])
+            ->assertSessionHasErrors(['collaborative_story.base_story_id']);
+        updateCollaborativeStory($this, $cs, $mod, config: ['story_source' => 'other', 'base_story_id' => $own->id])
+            ->assertSessionHasErrors(['collaborative_story.story_source']);
+
+        expect($cs->settings->fresh()->base_story_id)->toBeNull();
+    });
+
+    it('refuses « Le Jardin » as source while it is not defined or deactivated', function () {
+        app()->setLocale('fr');
+        $garden = alice($this);
+        $story = publicStory('Du jardin', $garden->id);
+        $cs = createCollaborativeStory($this);
+
+        updateCollaborativeStory($this, $cs, admin($this), config: ['story_source' => 'garden', 'base_story_id' => $story->id])
+            ->assertSessionHasErrors(['collaborative_story.base_story_id' => 'Compte officiel du Jardin non défini. Demandez la création à un admin']);
+
+        setCollaborativeStoryGarden($garden->id);
+        deactivateUser($garden);
+        updateCollaborativeStory($this, $cs, admin($this), config: ['story_source' => 'garden', 'base_story_id' => $story->id])
+            ->assertSessionHasErrors(['collaborative_story.base_story_id']);
+
+        expect($cs->settings->fresh()->base_story_id)->toBeNull();
+    });
+
+    it('a refused story on create leaves no activity behind', function () {
+        $story = publicStory('Celle de Bob', bob($this)->id);
+
+        $this->actingAs(moderator($this))
+            ->post(route('calendar.admin.activities.store'), collaborativeStoryFormPayload(config: [
+                'story_source' => 'own',
+                'base_story_id' => $story->id,
+            ]))
+            ->assertSessionHasErrors(['collaborative_story.base_story_id']);
+
+        expect(Activity::query()->count())->toBe(0)
+            ->and(CollaborativeStorySettings::query()->count())->toBe(0);
+    });
+
+    it('refuses a story of any other member, for a moderator and for an admin', function () {
+        setCollaborativeStoryGarden(alice($this)->id);
+        $cs = createCollaborativeStory($this);
         $story = publicStory('Celle de Bob', bob($this)->id);
 
         foreach ([moderator($this), admin($this)] as $actor) {
-            updateCollaborativeStory($this, $cs, $actor, config: ['base_story_id' => $story->id])
-                ->assertSessionHasErrors(['collaborative_story.base_story_id']);
+            foreach (['own', 'garden'] as $source) {
+                updateCollaborativeStory($this, $cs, $actor, config: ['story_source' => $source, 'base_story_id' => $story->id])
+                    ->assertSessionHasErrors(['collaborative_story.base_story_id']);
+            }
         }
 
-        updateCollaborativeStory($this, $cs, admin($this), config: ['base_story_id' => 999999])
+        updateCollaborativeStory($this, $cs, admin($this), config: ['story_source' => 'own', 'base_story_id' => 999999])
             ->assertSessionHasErrors(['collaborative_story.base_story_id']);
 
         expect($cs->settings->fresh()->base_story_id)->toBeNull();
@@ -140,19 +143,20 @@ describe('Collaborative story base story', function () {
         $story = publicStory('À deux', $mod->id);
         addCollaborator($story->id, bob($this)->id);
 
-        updateCollaborativeStory($this, $cs, $mod, config: ['base_story_id' => $story->id])
+        updateCollaborativeStory($this, $cs, $mod, config: ['story_source' => 'own', 'base_story_id' => $story->id])
             ->assertSessionHasErrors(['collaborative_story.base_story_id']);
 
         expect($cs->settings->fresh()->base_story_id)->toBeNull();
     });
 
-    it('accepts a co-authored story when the designated account is one of its authors', function () {
+    it('accepts a co-authored story when « Le Jardin » is one of its authors', function () {
         $garden = alice($this);
-        $cs = createCollaborativeStory($this, settings: ['garden_user_id' => $garden->id]);
+        setCollaborativeStoryGarden($garden->id);
+        $cs = createCollaborativeStory($this);
         $story = publicStory('Jardin à deux', $garden->id);
         addCollaborator($story->id, bob($this)->id);
 
-        updateCollaborativeStory($this, $cs, moderator($this), config: ['base_story_id' => $story->id])
+        updateCollaborativeStory($this, $cs, moderator($this), config: ['story_source' => 'garden', 'base_story_id' => $story->id])
             ->assertSessionHasNoErrors();
 
         expect($cs->settings->fresh()->base_story_owner_id)->toBe($garden->id);
@@ -162,60 +166,17 @@ describe('Collaborative story base story', function () {
         $cs = createCollaborativeStory($this);
         $first = moderator($this);
         $story = publicStory('La sienne', $first->id);
-        updateCollaborativeStory($this, $cs, $first, config: ['base_story_id' => $story->id])
+        updateCollaborativeStory($this, $cs, $first, config: ['story_source' => 'own', 'base_story_id' => $story->id])
             ->assertSessionHasNoErrors();
 
         $second = moderator($this, ['name' => 'Second Moderator', 'email' => 'second-mod@example.com']);
-        updateCollaborativeStory($this, $cs, $second, config: ['base_story_id' => $story->id])
+        updateCollaborativeStory($this, $cs, $second, config: ['story_source' => 'own', 'base_story_id' => $story->id])
             ->assertSessionHasNoErrors();
         updateCollaborativeStory($this, $cs, $second)->assertSessionHasNoErrors();
 
         $settings = $cs->settings->fresh();
         expect($settings->base_story_id)->toBe($story->id)
             ->and($settings->base_story_owner_id)->toBe($first->id);
-    });
-
-    it('removing or changing the designation is refused while the story depends on it', function () {
-        $garden = alice($this);
-        $story = publicStory('Du jardin', $garden->id);
-        $cs = createCollaborativeStory($this, settings: [
-            'garden_user_id' => $garden->id,
-            'base_story_id' => $story->id,
-            'base_story_owner_id' => $garden->id,
-        ]);
-        $admin = admin($this);
-
-        updateCollaborativeStory($this, $cs, $admin, config: ['clear_garden' => '1'])
-            ->assertSessionHasErrors(['collaborative_story.base_story_id']);
-        updateCollaborativeStory($this, $cs, $admin, extra: ['target_users' => [bob($this)->id]])
-            ->assertSessionHasErrors(['collaborative_story.base_story_id']);
-
-        $settings = $cs->settings->fresh();
-        expect($settings->garden_user_id)->toBe($garden->id)
-            ->and($settings->base_story_id)->toBe($story->id)
-            ->and($settings->base_story_owner_id)->toBe($garden->id);
-    });
-
-    it('changing designation and story in one save is accepted', function () {
-        $garden = alice($this);
-        $old = publicStory('Ancienne', $garden->id);
-        $cs = createCollaborativeStory($this, settings: [
-            'garden_user_id' => $garden->id,
-            'base_story_id' => $old->id,
-            'base_story_owner_id' => $garden->id,
-        ]);
-        $newGarden = bob($this);
-        $new = publicStory('Nouvelle', $newGarden->id);
-
-        updateCollaborativeStory($this, $cs, admin($this),
-            config: ['base_story_id' => $new->id],
-            extra: ['target_users' => [$newGarden->id]],
-        )->assertSessionHasNoErrors();
-
-        $settings = $cs->settings->fresh();
-        expect($settings->garden_user_id)->toBe($newGarden->id)
-            ->and($settings->base_story_id)->toBe($new->id)
-            ->and($settings->base_story_owner_id)->toBe($newGarden->id);
     });
 
     it('an emptied story field detaches the story, an absent one keeps it', function () {
@@ -229,7 +190,8 @@ describe('Collaborative story base story', function () {
         updateCollaborativeStory($this, $cs, $mod)->assertSessionHasNoErrors();
         expect($cs->settings->fresh()->base_story_id)->toBe($story->id);
 
-        updateCollaborativeStory($this, $cs, $mod, config: ['base_story_id' => ''])->assertSessionHasNoErrors();
+        updateCollaborativeStory($this, $cs, $mod, config: ['story_source' => 'own', 'base_story_id' => ''])
+            ->assertSessionHasNoErrors();
         $settings = $cs->settings->fresh();
         expect($settings->base_story_id)->toBeNull()
             ->and($settings->base_story_owner_id)->toBeNull();
@@ -238,10 +200,11 @@ describe('Collaborative story base story', function () {
 
 describe('Collaborative story config panel', function () {
 
-    it('the panel offers no other member\'s story and shows no picker to a moderator', function () {
+    it('offers « Le Jardin » and own stories as two sources, and no other member\'s story', function () {
         app()->setLocale('fr');
         $garden = alice($this, ['name' => 'Le Jardin']);
-        $cs = createCollaborativeStory($this, settings: ['garden_user_id' => $garden->id]);
+        setCollaborativeStoryGarden($garden->id);
+        $cs = createCollaborativeStory($this);
         $mod = moderator($this);
         publicStory('Histoire du modo', $mod->id);
         publicStory('Histoire du jardin', $garden->id);
@@ -252,27 +215,40 @@ describe('Collaborative story config panel', function () {
         $this->actingAs($mod)
             ->get(route('calendar.admin.activities.edit', $cs->activity))
             ->assertOk()
-            ->assertSee('collaborative_story[base_story_id]', false)
+            ->assertSee('name="collaborative_story[story_source]" value="garden"', false)
+            ->assertSee('name="collaborative_story[story_source]" value="own"', false)
+            ->assertSee('« Le Jardin » (Le Jardin)')
+            ->assertSee('Une de mes histoires')
+            ->assertSee('id="cs_base_story_garden"', false)
+            ->assertSee('id="cs_base_story_own"', false)
             ->assertSee('Histoire du modo')
             ->assertSee('Histoire du jardin')
             ->assertDontSee('Histoire de Bob')
             ->assertDontSee('Histoire partagée')
-            ->assertDontSee('target_users[]', false)
-            ->assertDontSee('collaborative_story[clear_garden]', false);
+            ->assertDontSee('Compte officiel du Jardin non défini');
+    });
 
-        $this->actingAs(admin($this))
+    it('says « Le Jardin » is not defined and offers own stories only', function () {
+        app()->setLocale('fr');
+        $cs = createCollaborativeStory($this);
+        $mod = moderator($this);
+        publicStory('Histoire du modo', $mod->id);
+
+        $this->actingAs($mod)
             ->get(route('calendar.admin.activities.edit', $cs->activity))
             ->assertOk()
-            ->assertSee('target_users[]', false)
-            ->assertSee('collaborative_story[clear_garden]', false);
+            ->assertSee('Compte officiel du Jardin non défini. Demandez la création à un admin')
+            ->assertDontSee('id="cs_base_story_garden"', false)
+            ->assertSee('id="cs_base_story_own"', false)
+            ->assertSee('Histoire du modo');
     });
 
     it('the panel warns about a private story and about a deleted one', function () {
         app()->setLocale('fr');
         $garden = alice($this);
         $story = privateStory('Secrète', $garden->id);
-        // No designation any more: a gestionnaire who could not pick it still
-        // sees it selected, by title.
+        // « Le Jardin » is no longer defined: a gestionnaire who could not pick it
+        // still sees it selected, by title.
         $cs = createCollaborativeStory($this, settings: [
             'base_story_id' => $story->id,
             'base_story_owner_id' => $garden->id,

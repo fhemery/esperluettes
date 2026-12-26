@@ -7,7 +7,12 @@ namespace App\Domains\Calendar\Private\Activities\CollaborativeStory;
 use App\Domains\Auth\Public\Events\UserDeactivated;
 use App\Domains\Auth\Public\Events\UserDeleted;
 use App\Domains\Calendar\Private\Activities\CollaborativeStory\Listeners\RemoveParticipantOnUserRemoved;
+use App\Domains\Calendar\Private\Activities\CollaborativeStory\Services\CollaborativeStoryConfigService;
+use App\Domains\Config\Public\Api\ConfigPublicApi;
+use App\Domains\Config\Public\Contracts\ConfigParameterDefinition;
+use App\Domains\Config\Public\Contracts\ConfigParameterVisibility;
 use App\Domains\Events\Public\Api\EventBus;
+use App\Domains\Shared\Contracts\ParameterType;
 use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\ServiceProvider;
 
@@ -26,6 +31,20 @@ class CollaborativeStoryServiceProvider extends ServiceProvider
         Blade::anonymousComponentPath($base . '/Resources/views/components', 'collaborative-story');
 
         $this->registerEventListeners();
+        $this->registerConfigParameters();
+    }
+
+    /** The official « Le Jardin » account, set once for the site by an admin (0 = not defined). */
+    private function registerConfigParameters(): void
+    {
+        app(ConfigPublicApi::class)->registerParameter(new ConfigParameterDefinition(
+            domain: CollaborativeStoryConfigService::CONFIG_DOMAIN,
+            key: CollaborativeStoryConfigService::GARDEN_PARAMETER,
+            type: ParameterType::INT,
+            default: 0,
+            constraints: ['min' => 0],
+            visibility: ConfigParameterVisibility::ALL_ADMINS,
+        ));
     }
 
     /** Resolved when an event fires, not at boot (as in SecretGiftServiceProvider). */

@@ -283,7 +283,7 @@ export const GIFTS = {
 /**
  * The four *Écriture collaborative* activities, written by
  * `app/Domains/Calendar/Database/Seeders/E2eCollaborativeStorySeeder.php`.
- * `author` is designated « Le Jardin »; their public story is the base story.
+ * `author` is the site's « Le Jardin » account; their public story is the base story.
  */
 export const COLLABORATIVE_STORIES = {
   /** Open, `confirmed` not signed up: the join form. */

@@ -37,17 +37,27 @@ This is a Calendar activity plugin; the generic parts are in the
 
 ## The base story and « Le Jardin » (invariant)
 
-The base story is optional. It may only be a story whose sole author is the
-managing gestionnaire, or a story authored by the account designated as
-« Le Jardin » on the activity (`garden_user_id`). Only admins and tech-admins
-may set, change or remove that designation.
+« Le Jardin » is the site's official account, set once for the whole site by an
+admin or tech-admin in the configuration page: the Config parameter
+`calendar.collaborative_story_garden_user_id` (a user id, `0` = not defined),
+registered by `CollaborativeStoryServiceProvider` and read through
+`CollaborativeStoryConfigService::gardenProfile()`. An account that is
+deactivated or gone reads as unavailable.
 
-Both rules live in `CollaborativeStoryConfigService::saveSettings()`, not in the
-panel or in validation rules, because they need the stored row, the actor and
-the new values together. It throws a `ValidationException` inside the activity's
-transaction, so a refusal saves nothing. `base_story_owner_id` records which
-account made the story acceptable; changing the designation re-checks a story
-that depended on the former account.
+The base story is optional. The panel offers two sources, as a radio:
+« Le Jardin » (a story the account is one of the authors of) or *one of my
+stories* (a story whose sole author is the managing gestionnaire). Only the
+select of the chosen source is enabled, so only it is posted with
+`story_source`. When the parameter is not set, the « Le Jardin » choice is
+disabled and the panel says « Compte officiel du Jardin non défini. Demandez la
+création à un admin ».
+
+The rule lives in `CollaborativeStoryConfigService::saveSettings()`, not in the
+panel or in validation rules: a changed story must match the posted source. It
+throws a `ValidationException` inside the activity's transaction, so a refusal
+saves nothing. An unchanged story is kept without re-checking, so another
+gestionnaire's save, or a later change of the parameter, never drops it.
+`base_story_owner_id` records which account made the story acceptable.
 
 Authorship is checked when the story is attached, not on each view. On the
 activity page the story shows as linked (the viewer may read it), *to be
@@ -57,6 +67,6 @@ to the view) or *no longer available* (deleted).
 ## Tables
 
 `calendar_collaborative_story_settings` (one row per activity: deadline,
-`garden_user_id`, `base_story_id`, `base_story_owner_id`) and
+`base_story_id`, `base_story_owner_id`) and
 `calendar_collaborative_story_participants` (unique on activity and user). No
 foreign key to `users` or `stories`.

@@ -8,6 +8,7 @@ use App\Domains\Calendar\Private\Activities\CollaborativeStory\Services\Collabor
 use App\Domains\Calendar\Private\Support\DateOrderRule;
 use App\Domains\Calendar\Public\Api\ActivityRegistrationInterface;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Validation\Rule;
 
 class CollaborativeStoryRegistration implements ActivityRegistrationInterface
 {
@@ -47,10 +48,11 @@ class CollaborativeStoryRegistration implements ActivityRegistrationInterface
                 ),
             ],
             self::CONFIG_KEY . '.base_story_id' => ['nullable', 'integer'],
-            self::CONFIG_KEY . '.clear_garden' => ['nullable', 'boolean'],
-            // Posted by the profile picker of the designation field.
-            'target_users' => ['nullable', 'array'],
-            'target_users.*' => ['integer'],
+            // Which list the story comes from: « Le Jardin » or the gestionnaire's own.
+            self::CONFIG_KEY . '.story_source' => [
+                'nullable',
+                Rule::in([CollaborativeStoryConfigService::SOURCE_GARDEN, CollaborativeStoryConfigService::SOURCE_OWN]),
+            ],
         ];
     }
 
@@ -66,7 +68,6 @@ class CollaborativeStoryRegistration implements ActivityRegistrationInterface
             $activityId,
             (int) Auth::id(),
             $config,
-            $validated['target_users'] ?? [],
         );
     }
 }

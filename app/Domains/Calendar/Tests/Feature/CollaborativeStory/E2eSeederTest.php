@@ -6,6 +6,7 @@ use App\Domains\Auth\Database\Seeders\E2eAccountsSeeder;
 use App\Domains\Calendar\Database\Seeders\E2eCollaborativeStorySeeder;
 use App\Domains\Calendar\Private\Activities\CollaborativeStory\Models\CollaborativeStoryParticipant;
 use App\Domains\Calendar\Private\Activities\CollaborativeStory\Models\CollaborativeStorySettings;
+use App\Domains\Calendar\Private\Activities\CollaborativeStory\Services\CollaborativeStoryConfigService;
 use App\Domains\Calendar\Private\Models\Activity;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -27,5 +28,7 @@ describe('Collaborative story e2e seeder', function () {
         expect([Activity::count(), CollaborativeStorySettings::count(), CollaborativeStoryParticipant::count()])->toBe($counts);
         expect($counts[0])->toBe(4);
         expect(CollaborativeStorySettings::whereNotNull('base_story_id')->count())->toBe(3);
+        expect(app(CollaborativeStoryConfigService::class)->gardenUserId())
+            ->toBe((int) DB::table('users')->where('email', E2eAccountsSeeder::AUTHOR_EMAIL)->value('id'));
     });
 });

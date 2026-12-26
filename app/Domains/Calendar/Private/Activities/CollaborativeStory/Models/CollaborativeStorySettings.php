@@ -11,7 +11,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 #[Table('calendar_collaborative_story_settings')]
-#[Fillable(['activity_id', 'registration_ends_at', 'garden_user_id', 'base_story_id', 'base_story_owner_id'])]
+#[Fillable(['activity_id', 'registration_ends_at','base_story_id', 'base_story_owner_id'])]
 class CollaborativeStorySettings extends Model
 {
     protected $casts = ['registration_ends_at' => 'datetime'];

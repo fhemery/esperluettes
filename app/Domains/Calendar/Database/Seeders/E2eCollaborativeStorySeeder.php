@@ -7,13 +7,16 @@ use App\Domains\Auth\Public\Api\Roles;
 use App\Domains\Calendar\Private\Activities\CollaborativeStory\CollaborativeStoryRegistration;
 use App\Domains\Calendar\Private\Activities\CollaborativeStory\Models\CollaborativeStoryParticipant;
 use App\Domains\Calendar\Private\Activities\CollaborativeStory\Models\CollaborativeStorySettings;
+use App\Domains\Calendar\Private\Activities\CollaborativeStory\Services\CollaborativeStoryConfigService;
 use App\Domains\Calendar\Private\Models\Activity;
+use App\Domains\Config\Public\Services\ConfigParameterService;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 
 /**
  * Four *Écriture collaborative* activities for the E2E environment, mirrored in
- * `e2e/support/fixtures.ts`. `author` is designated as « Le Jardin » and their
+ * `e2e/support/fixtures.ts`. `author` is set as the site's « Le Jardin » account and their
  * public story is the base story. `confirmed` is the reader every spec drives.
  *
  * Sign-up state comes from the clock alone, so each state needs its own activity.
@@ -66,21 +69,35 @@ class E2eCollaborativeStorySeeder extends Seeder
         ];
         $story = $storyId ? ['base_story_id' => (int) $storyId, 'base_story_owner_id' => $author] : [];
 
+        $this->designateGarden($admin, $author);
+
         $open = $this->activity(self::OPEN_SLUG, 'Écriture collaborative — inscriptions ouvertes', $admin, $dates,
-            ['registration_ends_at' => now()->addDays(5), 'garden_user_id' => $author] + $story);
+            ['registration_ends_at' => now()->addDays(5)] + $story);
         $this->join($open, $author, self::AUTHOR_AVAILABILITY);
 
         $joined = $this->activity(self::JOINED_SLUG, 'Écriture collaborative — déjà inscrit', $admin, $dates,
-            ['registration_ends_at' => now()->addDays(5), 'garden_user_id' => $author] + $story);
+            ['registration_ends_at' => now()->addDays(5)] + $story);
         $this->join($joined, $confirmed, self::CONFIRMED_AVAILABILITY);
         $this->join($joined, $author, self::AUTHOR_AVAILABILITY);
 
         $closed = $this->activity(self::CLOSED_SLUG, 'Écriture collaborative — inscriptions closes', $admin, $dates,
-            ['registration_ends_at' => now()->subDay(), 'garden_user_id' => $author] + $story);
+            ['registration_ends_at' => now()->subDay()] + $story);
         $this->join($closed, $confirmed, self::CONFIRMED_AVAILABILITY);
 
         $this->activity(self::NO_STORY_SLUG, 'Écriture collaborative — histoire à annoncer', $admin, $dates,
             ['registration_ends_at' => now()->addDays(5)]);
+    }
+
+    /** The site parameter only an admin may set: act as `admin` for that one write. */
+    private function designateGarden(int $admin, int $garden): void
+    {
+        Auth::onceUsingId($admin);
+        app(ConfigParameterService::class)->setParameterValue(
+            CollaborativeStoryConfigService::GARDEN_PARAMETER,
+            CollaborativeStoryConfigService::CONFIG_DOMAIN,
+            $garden,
+        );
+        Auth::forgetUser();
     }
 
     private function activity(string $slug, string $name, int $creator, array $dates, array $settings): Activity

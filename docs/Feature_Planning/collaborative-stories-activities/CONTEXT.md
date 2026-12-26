@@ -12,6 +12,12 @@
 
 ## 0. Handoff
 
+### FIX try-out → WRAP (2026-12-27)
+
+- D3: « Le Jardin » is now the Config parameter `calendar.collaborative_story_garden_user_id` (INT user id, 0 = not defined, `ALL_ADMINS`). `garden_user_id`, the profile picker, `clear_garden` and `target_users` are gone; new deptrac edge `CalendarPrivate → ConfigPublic`.
+- The panel posts `story_source` (`garden` | `own`); a changed story must match it. An unchanged story is kept without re-check, so the former rule 3 (designation change refused while the story depends on it) no longer exists.
+- A configured but deactivated account shows a separate « désactivé ou n'existe plus » message.
+
 ### BUILD phase 4 → WRAP (2026-12-27)
 
 - Phase 4 changed `CollaborativeStoryParticipantService`: it now takes `ProfilePublicApi`.
@@ -404,6 +410,7 @@ supersedes it.
 |---|------|------|----------|----------|------------|
 | D1 | 2026-12-26 | REFINE | Which story can be the histoire de base? | Only one authored by the managing gestionnaire's own account, or by the account designated as « Le Jardin » in the activity configuration | |
 | D2 | 2026-12-26 | REFINE | How are chapter writers credited? | "Added automatically in the author's note": no separate per-chapter signature | |
+| D3 | 2026-12-27 | TRY-OUT | Where does « Le Jardin » live, and how is the story picked? | « Le Jardin » is a configuration parameter, not set per activity. The story is chosen with a radio between « Le Jardin » and « One of my stories ». If « Le Jardin » is not defined: « Compte officiel du Jardin non défini. Demandez la création à un admin » | Tradeoff §2.7 #1, A14 (per-activity designation) |
 
 ### Assumptions made without asking
 
