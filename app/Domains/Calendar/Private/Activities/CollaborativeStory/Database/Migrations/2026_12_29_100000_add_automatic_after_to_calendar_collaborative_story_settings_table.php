@@ -16,7 +16,7 @@ return new class extends Migration
             $table->dateTime('automatic_after')->nullable()->after('writing_started_at');
         });
 
-        // The activities that exist now had indicative dates only. Query builder: `updated_at` untouched.
+        // The activities that exist now were published by hand only. Query builder: `updated_at` untouched.
         DB::table('calendar_collaborative_story_settings')->update(['automatic_after' => now()]);
     }
 
