@@ -17,6 +17,18 @@ assumption most likely to be reversed, something deliberately left out, what to
 double-check. Newest entry first; 3–8 lines each; never a summary of the
 section you just wrote.
 
+### BUILD phase 5 → next (2026-12-26)
+
+- The planning form is its own `<form>` pushed from the config component, edit page only. New rows
+  are cloned from a `<template>` (`__KEY__` → `new-N`); the lang group is `planning.form.*`
+  and `planning.flash.saved`. The indicative-dates sentence is `planning.form.indicative`:
+  Phase 7 can reuse it or move it.
+- A finished activity shows the rows read-only with no buttons. Dates of frozen rows are
+  formatted client-side (`DateUtils.formatDateTime`).
+- Participants offered as plumes come from `participantsForManagers()` (its profile `user_id`).
+- Not tested in a browser: the Alpine add / « Préparer » / removal confirmation are
+  unchecked beyond the server-rendered HTML.
+
 ### BUILD phase 4 → next (2026-12-26)
 
 - `writing_started_at` is read-only here: nothing sets it yet. Phase 8 must set it under the
@@ -592,7 +604,7 @@ refusal are for the browser.
 | 2 | Story draft API: read, save, credit line — **risky** | M | 1 | TODO |
 | 3 | Planning tables, statuses and save rules (Calendar) | M | — | TODO |
 | 4 | One activity per story, base-story lock, date guards | M | 3 | TODO |
-| 5 | Planning form on the edit page | M | 3, 4 | TODO |
+| 5 | Planning form on the edit page | M | 3, 4 | DONE |
 | 6 | First publication and mention des plumes — **risky** | S | 2, 3 | TODO |
 | 7 | Planning on the activity page | M | 3, 6 | TODO |
 | 8 | Writing endpoint — **risky** | M | 2, 3, 4, 6 | TODO |
@@ -1143,3 +1155,4 @@ results go here too, under their id.
   base-story-lock refusals in `saveSettings()`, `GuardCollaborativeActivityDates` observer,
   shared-story refusal in `PlanningService::save()`, config panel warning / locked view;
   `OneStoryRuleTest`, `BaseStoryLockTest`, `ActivityDateGuardTest` pass, gate green.
+- **Phase 5** (2026-12-26): `PUT .../planning` route, `SavePlanningRequest`, `CollaborativeStoryPlanningController`, `_planning-form` / `_planning-row` partials pushed from the config component; `PlanningAdminTest` (14 tests) green; gate see below. Nothing contradicted the plan.

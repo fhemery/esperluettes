@@ -167,3 +167,21 @@
         </div>
     @endpush
 @endif
+
+@if($activity)
+    {{-- The planning has its own form and route: saving the activity does not touch it. --}}
+    @php
+        $planning = app(\App\Domains\Calendar\Private\Activities\CollaborativeStory\Services\CollaborativeStoryPlanningReader::class)->read($activity);
+        $planningParticipants = array_map(fn ($entry) => $entry['profile'], $participantList);
+        $planningClosed = \App\Domains\Calendar\Private\Activities\CollaborativeStory\Support\ActivityFinished::check($activity->active_ends_at, $activity->archived_at);
+    @endphp
+    @push('activity-config-extras')
+        @include('collaborative-story::partials._planning-form', [
+            'activity' => $activity,
+            'planning' => $planning,
+            'participants' => $planningParticipants,
+            'storySlug' => $baseStory?->slug,
+            'closed' => $planningClosed,
+        ])
+    @endpush
+@endif
