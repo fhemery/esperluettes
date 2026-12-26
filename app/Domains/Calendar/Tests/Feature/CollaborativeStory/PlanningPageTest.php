@@ -28,12 +28,12 @@ describe('Planning on the activity page', function () {
         expect($html)->toContain('Alice')->toContain('Bob')
             ->toContain('Chapitre 1')->toContain('Chapitre 3')
             ->toContain('Publication prévue')
-            ->toContain(e(__('collaborative-story::collaborative-story.planning.form.indicative')))
             ->toContain('En cours d&#039;écriture')
             ->toContain('À venir')
             ->toContain('À attribuer');
         // Only the viewer's own chapter stands out.
         expect(substr_count($html, 'data-mine="1"'))->toBe(1);
+        expect($html)->not->toContain('Dates indicatives');
     });
 
     it('shows nothing of the planning to a confirmed member who is not a participant', function () {

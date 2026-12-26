@@ -60,13 +60,7 @@ class CollaborativeStoryWritingService
     public function panelFor(Activity $activity, int $userId): ?WritingPanel
     {
         $planning = $this->reader->read($activity);
-        $state = null;
-        foreach ($planning->chapters as $candidate) {
-            if (! $candidate->isPublished) {
-                $state = $candidate;
-                break;
-            }
-        }
+        $state = $planning->firstUnpublished();
         if ($state === null || ! in_array($userId, $state->writerIds, true)) {
             return null;
         }

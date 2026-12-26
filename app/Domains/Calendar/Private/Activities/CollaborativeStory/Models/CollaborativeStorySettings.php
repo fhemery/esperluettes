@@ -17,6 +17,8 @@ class CollaborativeStorySettings extends Model
     protected $casts = [
         'registration_ends_at' => 'datetime',
         'writing_started_at' => 'datetime',
+        // Written by its migration only, compared in SQL only (CollaborativeStoryAutoPublisher).
+        'automatic_after' => 'datetime',
     ];
 
     public function activity(): BelongsTo

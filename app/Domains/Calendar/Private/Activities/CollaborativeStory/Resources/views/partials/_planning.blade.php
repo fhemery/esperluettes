@@ -15,8 +15,6 @@
                href="{{ route('calendar.admin.activities.edit', $activity->id) }}">{{ __($lang . 'page.edit_link') }}</a>
         @endif
     @else
-        <p class="text-sm text-fg/70">{{ __($lang . 'form.indicative') }}</p>
-
         <ol class="flex flex-col gap-3">
             @foreach($planning as $chapter)
                 <li class="rounded-lg border p-4 flex flex-col gap-2 {{ $chapter->mine ? 'border-primary border-2' : 'border-border' }}"

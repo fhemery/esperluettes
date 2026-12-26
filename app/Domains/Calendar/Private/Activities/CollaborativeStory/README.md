@@ -3,10 +3,11 @@
 A story written by several members. A gestionnaire creates the activity,
 optionally attaches a base story, and confirmed members sign up with free-text
 availability until a deadline. Gestionnaires then plan the chapters (plumes,
-writing deadline, indicative publication date); each plume writes their chapter
-from the activity page; the story account publishes by hand from the usual
-chapter form and the plumes are credited in the author note.
-Not built: publishing at the planned date and notifications (see Not done below).
+writing deadline, publication date); each plume writes their chapter
+from the activity page; a chapter is published by itself at its planned date
+(or by the story account by hand from the usual chapter form) and the plumes
+are credited in the author note.
+Not built: notifications to plumes and gestionnaires (see Not done below).
 
 This is a Calendar activity plugin; the generic parts are in the
 [Calendar README](../../../README.md).
@@ -83,10 +84,36 @@ conflict the form carries the fingerprint of the current saved version, shown be
 the typed one; after a validation error it keeps the one that was posted, so an old
 text can never silently replace a co-plume's.
 
+## Automatic publication
+
+`calendar:collaborative-story-publish` runs every 5 minutes. For each open activity it
+runs `CollaborativeStoryPublicationService::settle()` (adds a mention that failed
+earlier), then `CollaborativeStoryAutoPublisher::publishDue()`; each call has its own
+`try`/`report()`, so one failure stops neither the other activities nor the publication.
+
+- **One chapter per check:** only the planning's first never-published chapter is
+  examined, so a held chapter holds the ones after it.
+- **Conditions:** its date is reached; it has a text (not blank, non-breaking spaces and
+  images alone included) and at least one plume; the base story is available and the
+  story account is among its authors; the activity is active, or ended or archived less
+  than 24 hours ago.
+- **The account's own date wins:** a chapter with its own `publish_at` in the chapter form
+  is left to Story's `story:publish-scheduled-chapters`.
+- **Held chapter:** shown « En retard » like any late chapter, with no specific label. It
+  leaves that state when the account publishes it by hand, gestionnaires remove it or give
+  it a plume and new dates, or the obstacle disappears.
+- **Dates already past at the release stay manual.** `automatic_after` on the settings row
+  is set once by its migration to the moment it ran, on every existing row; a date up to
+  and including it is never published automatically, unless re-dated. Activities created
+  later have `null` (all automatic). Only the migration writes it (not fillable), and it is
+  compared in SQL only: a check running before the migration publishes nothing.
+- **A form left open:** a chapter form opened before the publication and saved after it,
+  without ticking « publié », withdraws the chapter; it is not republished automatically.
+
 ## Tables
 
 `calendar_collaborative_story_settings` (one row per activity: deadline,
-`base_story_id`, `base_story_owner_id`, `writing_started_at`),
+`base_story_id`, `base_story_owner_id`, `writing_started_at`, `automatic_after`),
 `calendar_collaborative_story_participants` (unique on activity and user),
 `calendar_collaborative_story_chapters` (planned chapters: `position` only grows,
 « Chapitre N » is the rank; `writing_ends_at`, `publishes_at`, `chapter_id` into
@@ -96,8 +123,6 @@ or `stories`. « Has a text » is never stored: it is read from Story each time.
 
 ## Not done (next tasks)
 
-- Publishing by itself at the planned date, and holding chapters that cannot be
-  published: the planned dates are indicative, the story account publishes by hand.
 - Notifications to plumes and gestionnaires, and reminders.
 - Not run on MySQL under real concurrency: two parallel first saves, and the two
   after-commit transactions of the mention (SQLite ignores row locks; tests prove

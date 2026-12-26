@@ -7,6 +7,7 @@ use App\Domains\Calendar\Private\Activities\CollaborativeStory\Models\Collaborat
 use App\Domains\Calendar\Private\Activities\CollaborativeStory\Models\CollaborativeStorySettings;
 use App\Domains\Calendar\Private\Activities\CollaborativeStory\Models\PlannedChapter;
 use App\Domains\Calendar\Private\Activities\CollaborativeStory\Models\PlannedChapterWriter;
+use App\Domains\Calendar\Private\Activities\CollaborativeStory\Services\CollaborativeStoryAutoPublisher;
 use App\Domains\Calendar\Private\Activities\CollaborativeStory\Services\CollaborativeStoryConfigService;
 use App\Domains\Calendar\Private\Activities\CollaborativeStory\Services\CollaborativeStoryPlanningReader;
 use App\Domains\Calendar\Private\Activities\CollaborativeStory\Services\CollaborativeStoryPlanningService;
@@ -372,4 +373,80 @@ function storySnapshot(int $storyId): array
         DB::table('story_chapters')->where('story_id', $storyId)->orderBy('id')->get()->all(),
         DB::table('story_chapter_credits')->orderBy('user_id')->get()->all(),
     ];
+}
+
+/**
+ * `writingActivity()` whose chapter 1 is due: a text saved by the story account,
+ * Alice as plume, its writing deadline and publication date just passed.
+ * Returns the same object plus { chapter } (the Story chapter).
+ */
+function dueChapter(TestCase $t, string $content = '<p>Il était une fois.</p>'): object
+{
+    $w = writingActivity($t);
+    $w->chapter = createUnpublishedChapter($t, $w->story, $w->owner, ['content' => $content]);
+    $w->planned->update([
+        'chapter_id' => $w->chapter->id,
+        'writing_ends_at' => now()->subMinutes(10)->startOfMinute(),
+        'publishes_at' => now()->subMinute()->startOfSecond(),
+    ]);
+
+    return $w;
+}
+
+/** A Story chapter with a text, by the story account, planned after the others with `$writerIds`. */
+function nextPlannedDraft(TestCase $t, object $w, array $attributes = [], array $writerIds = []): PlannedChapter
+{
+    $chapter = createUnpublishedChapter($t, $w->story, $w->owner, ['content' => '<p>La suite.</p>']);
+
+    return planChapter($w->cs, array_merge(['chapter_id' => $chapter->id], $attributes), $writerIds);
+}
+
+/** The collaborative-story auto-publisher. */
+function autoPublisher(): CollaborativeStoryAutoPublisher
+{
+    return app(CollaborativeStoryAutoPublisher::class);
+}
+
+/** The Story status of a planned chapter's chapter ('published', 'not_published') or null. */
+function plannedStoryStatus(PlannedChapter $planned): ?string
+{
+    $chapterId = PlannedChapter::query()->whereKey($planned->id)->value('chapter_id');
+
+    return $chapterId === null ? null : DB::table('story_chapters')->where('id', $chapterId)->value('status');
+}
+
+/** The migration that records the mise en service of automatic publication. */
+function automaticAfterMigration(): object
+{
+    return require base_path('app/Domains/Calendar/Private/Activities/CollaborativeStory/Database/Migrations/2026_12_29_100000_add_automatic_after_to_calendar_collaborative_story_settings_table.php');
+}
+
+/** Run the mise en service again, as on a database holding the current activities. */
+function releaseAutomaticPublication(): void
+{
+    $migration = automaticAfterMigration();
+    $migration->down();
+    $migration->up();
+}
+
+/** A second activity, on its own story by the same account, with a due chapter written by the same plume as `$w`'s. */
+function otherDueChapter(TestCase $t, object $w): object
+{
+    $story = publicStory('Autre histoire collaborative', $w->owner->id);
+    createPublishedChapter($t, $story, $w->owner);
+    $cs = createCollaborativeStory($t, [
+        'name' => 'Autre écriture collaborative',
+        'preview_starts_at' => now()->subDays(10),
+        'active_starts_at' => now()->subDays(5),
+        'active_ends_at' => now()->addDays(30),
+    ], ['base_story_id' => $story->id, 'base_story_owner_id' => $w->owner->id]);
+    joinCollaborativeStory($cs->id, $w->alice->id);
+    $chapter = createUnpublishedChapter($t, $story, $w->owner, ['content' => '<p>Autre texte.</p>']);
+    $planned = planChapter($cs, [
+        'chapter_id' => $chapter->id,
+        'writing_ends_at' => now()->subMinutes(10)->startOfMinute(),
+        'publishes_at' => now()->subMinute()->startOfSecond(),
+    ], [$w->alice->id]);
+
+    return (object) compact('cs', 'story', 'chapter', 'planned');
 }

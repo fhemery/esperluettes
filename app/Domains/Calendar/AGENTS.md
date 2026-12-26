@@ -49,7 +49,9 @@
 
 **Collaborative-story availability is private to its author and the gestionnaires.** `CollaborativeStoryParticipantService::participantsForManagers()` is the only method returning other members' availability, and only the admin edit page calls it. Always print it escaped.
 
-**Collaborative-story writes take the activity lock first.** Planning save, withdrawal, date changes, publication recording and a plume's save all start their transaction with `ActivityLock` on the activity row (ascending ids when several), then read the planning and settings rows with `lockForUpdate()`. A read before the lock may use a stale snapshot on MySQL.
+**Collaborative-story writes take the activity lock first.** Planning save, withdrawal, date changes, publication recording, automatic publication (`CollaborativeStoryAutoPublisher::publishDue()`) and a plume's save all start their transaction with `ActivityLock` on the activity row (ascending ids when several), then read the planning and settings rows with `lockForUpdate()`. A read before the lock may use a stale snapshot on MySQL.
+
+**`automatic_after` is written by its migration only and compared in SQL.** It keeps the publication dates already past at the release manual. It is not fillable, and `CollaborativeStoryAutoPublisher` never tests it on a loaded model: before the migration such a model reads `null`, « automatic », and would publish everything.
 
 **One unfinished collaborative activity per story, and the base story is locked from the first saved text** (`writing_started_at`). The rules live in `CollaborativeStoryConfigService::saveSettings()` and `PlanningService::save()`, not in validation rules.
 
