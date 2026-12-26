@@ -64,6 +64,22 @@ activity page the story shows as linked (the viewer may read it), *to be
 announced* (none attached, or private to this viewer — the title is never sent
 to the view) or *no longer available* (deleted).
 
+## Writing
+
+A planning (planned chapters with a writing deadline, a publication date and plumes)
+is saved from the admin edit page. A plume writes the first unpublished chapter they
+are assigned to from the activity page: `CollaborativeStoryWritingService::panelFor()`
+gives the form or the reason it is closed, and `save()` (route
+`collaborative-story.chapters.update`) stores the text as an unpublished chapter of the
+base story through `StoryPublicApi::saveChapterDraft()`. The story and its owner always
+come from the settings row, never from the request.
+
+Every refusal redirects back to the activity page with the typed text; the page prints
+it (`_typed-text`, sanitised) even for someone who is no longer a plume. After a
+conflict the form carries the fingerprint of the current saved version, shown beside
+the typed one; after a validation error it keeps the one that was posted, so an old
+text can never silently replace a co-plume's.
+
 ## Tables
 
 `calendar_collaborative_story_settings` (one row per activity: deadline,

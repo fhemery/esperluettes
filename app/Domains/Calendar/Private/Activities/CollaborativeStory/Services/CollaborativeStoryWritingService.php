@@ -11,6 +11,7 @@ use App\Domains\Calendar\Private\Activities\CollaborativeStory\Support\Planning;
 use App\Domains\Calendar\Private\Activities\CollaborativeStory\Support\WritersCredit;
 use App\Domains\Calendar\Private\Activities\CollaborativeStory\Support\WritingRefusal;
 use App\Domains\Calendar\Private\Activities\CollaborativeStory\Support\WritingRefusedException;
+use App\Domains\Calendar\Private\Activities\CollaborativeStory\View\Models\WritingPanel;
 use App\Domains\Calendar\Private\Models\Activity;
 use App\Domains\Calendar\Public\Contracts\ActivityState;
 use App\Domains\Shared\Contracts\ProfilePublicApi;
@@ -49,6 +50,49 @@ class CollaborativeStoryWritingService
             $this->config->settingsFor($activity->id),
             $plannedChapterId,
             $userId,
+        );
+    }
+
+    /**
+     * The writing panel of the first unpublished chapter, for a plume of it; null for
+     * anyone else (the page shows nothing). Reads only; `save()` decides again under the lock.
+     */
+    public function panelFor(Activity $activity, int $userId): ?WritingPanel
+    {
+        $planning = $this->reader->read($activity);
+        $state = null;
+        foreach ($planning->chapters as $candidate) {
+            if (! $candidate->isPublished) {
+                $state = $candidate;
+                break;
+            }
+        }
+        if ($state === null || ! in_array($userId, $state->writerIds, true)) {
+            return null;
+        }
+
+        $settings = $this->config->settingsFor($activity->id);
+        $refusal = $this->refusalIn($activity, $planning, $settings, (int) $state->chapter->id, $userId);
+
+        $draft = null;
+        if ($state->chapter->chapter_id !== null && $settings?->base_story_id !== null && $settings->base_story_owner_id !== null) {
+            $draft = $this->stories->getChapterDraft(
+                (int) $settings->base_story_id,
+                (int) $settings->base_story_owner_id,
+                (int) $state->chapter->chapter_id,
+            );
+        }
+
+        return new WritingPanel(
+            plannedChapterId: (int) $state->chapter->id,
+            number: $state->number,
+            refusal: $refusal,
+            title: $draft?->title,
+            content: $draft?->content,
+            authorNote: $draft?->authorNote,
+            fingerprint: $draft?->fingerprint,
+            isBlockDocument: $draft?->isBlockDocument ?? false,
+            noteLimit: $this->noteLimit($state->writerIds),
         );
     }
 

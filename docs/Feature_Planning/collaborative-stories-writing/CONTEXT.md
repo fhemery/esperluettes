@@ -17,6 +17,12 @@ assumption most likely to be reversed, something deliberately left out, what to
 double-check. Newest entry first; 3–8 lines each; never a summary of the
 section you just wrote.
 
+### BUILD phase 9 → WRAP (2026-12-26)
+
+- `panelFor()` looks at the first *unpublished* chapter (not `inTurn()`), so a closed activity still shows the reason `not_active`. A chapter of a later turn gives no panel.
+- The posted fingerprint is tested with `array_key_exists` on `session()->getOldInput()`: `hasOldInput()` treats null as absent.
+- Not checked in a browser: the Quill fields, 375 px, dark theme, the conflict side-by-side layout (§3.2).
+
 ### BUILD phase 8 → next (2026-12-26)
 
 - Session after a save: `cs_writing_refusal` = the `WritingRefusal` value (string),
@@ -1215,3 +1221,4 @@ results go here too, under their id.
   (`refusalFor()`, `noteLimit()`, `save()` under the activity lock), `SaveChapterTextRequest`,
   `CollaborativeStoryWritingController` and `PUT …/chapters/{plannedChapterId}`; `WritingEndpointTest`
   (25) failed on the missing route first, then green; gate green. Decisions A34–A35.
+- **Phase 9** (2026-12-26): `WritingPanel`, `panelFor()`, `_writing` and `_typed-text` partials, `writing.form/closed/refusal` lang; `WritingFormTest` (14) green.

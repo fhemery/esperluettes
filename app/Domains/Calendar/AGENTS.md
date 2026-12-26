@@ -49,6 +49,12 @@
 
 **Collaborative-story availability is private to its author and the gestionnaires.** `CollaborativeStoryParticipantService::participantsForManagers()` is the only method returning other members' availability, and only the admin edit page calls it. Always print it escaped.
 
+**Collaborative-story writes take the activity lock first.** Planning save, withdrawal, date changes, publication recording and a plume's save all start their transaction with `ActivityLock` on the activity row (ascending ids when several), then read the planning and settings rows with `lockForUpdate()`. A read before the lock may use a stale snapshot on MySQL.
+
+**One unfinished collaborative activity per story, and the base story is locked from the first saved text** (`writing_started_at`). The rules live in `CollaborativeStoryConfigService::saveSettings()` and `PlanningService::save()`, not in validation rules.
+
+**A plume's draft goes to its plumes and nobody else.** `PlannedChapterView` has no field for a draft's title or text; only `WritingPanel` (built by `panelFor()` for a current plume) and the typed-text partial (old input, passed through Purifier) carry text. Story and owner always come from the settings row; the draft is never reachable at the chapter's normal address (404).
+
 ## Events Emitted
 
 The Calendar domain emits no domain events.

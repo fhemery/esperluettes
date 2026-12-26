@@ -8,6 +8,7 @@ use App\Domains\Auth\Public\Api\AuthPublicApi;
 use App\Domains\Auth\Public\Api\Roles;
 use App\Domains\Calendar\Private\Activities\CollaborativeStory\Services\CollaborativeStoryConfigService;
 use App\Domains\Calendar\Private\Activities\CollaborativeStory\Services\CollaborativeStoryParticipantService;
+use App\Domains\Calendar\Private\Activities\CollaborativeStory\Services\CollaborativeStoryWritingService;
 use App\Domains\Calendar\Private\Activities\CollaborativeStory\View\Models\PlanningViewBuilder;
 use App\Domains\Calendar\Private\Models\Activity;
 use App\Domains\Story\Public\Api\StoryPublicApi;
@@ -24,6 +25,7 @@ class CollaborativeStoryComponent extends Component
         private readonly AuthPublicApi $auth,
         private readonly StoryPublicApi $stories,
         private readonly PlanningViewBuilder $planning,
+        private readonly CollaborativeStoryWritingService $writing,
     ) {}
 
     public function render(): View
@@ -54,6 +56,9 @@ class CollaborativeStoryComponent extends Component
             ? $this->planning->for($this->activity, $userId, $isManager)
             : null;
 
+        // Only a confirmed current plume gets the writing panel.
+        $writingPanel = $isConfirmed ? $this->writing->panelFor($this->activity, $userId) : null;
+
         return view('collaborative-story::components.collaborative-story', [
             'storyState' => $storyState,
             'story' => $story,
@@ -63,6 +68,7 @@ class CollaborativeStoryComponent extends Component
             'isConfirmed' => $isConfirmed,
             'isManager' => $isManager,
             'planning' => $planning,
+            'writingPanel' => $writingPanel,
             'hasOwnUnpublished' => collect($planning ?? [])->contains(fn ($c) => $c->mine && ! $c->isPublished),
             // Only the viewer's own row is ever loaded.
             'participant' => $participant,

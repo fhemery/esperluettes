@@ -35,6 +35,14 @@
         @include('collaborative-story::partials._planning', ['planning' => $planning, 'isManager' => $isManager, 'activity' => $activity])
     @endif
 
+    @if($writingPanel !== null)
+        @include('collaborative-story::partials._writing', ['panel' => $writingPanel, 'activity' => $activity])
+    @endif
+
+    @if((session('cs_writing_refusal') || session('cs_writing_conflict')) && ! ($writingPanel?->isOpen()) && (old('title') || old('content') || old('author_note')))
+        @include('collaborative-story::partials._typed-text', ['panel' => $writingPanel])
+    @endif
+
     {{-- Sign-up. Every write endpoint re-checks the window: hiding a control here
          is presentation, not authorization. Only the viewer's own availability is
          ever loaded, and it is printed escaped. --}}
