@@ -23,6 +23,7 @@ return [
         'read_only' => 'Les inscriptions sont closes : vos disponibilités ne peuvent plus être modifiées.',
         'leave_confirm_title' => 'Se désinscrire ?',
         'leave_confirm_body' => 'Vos disponibilités seront supprimées.',
+        'leave_confirm_chapters' => 'Vous êtes plume de chapitres non publiés : vous n\'y serez plus assigné·e et n\'aurez plus accès à leur texte.',
         'leave_confirm_cancel' => 'Annuler',
         'leave_confirm_confirm' => 'Me désinscrire',
     ],
@@ -92,6 +93,12 @@ return [
             'remove_no' => 'Garder',
             'removed' => 'Ce chapitre sera retiré à l\'enregistrement.',
             'undo_remove' => 'Annuler le retrait',
+        ],
+        'page' => [
+            'empty' => 'Le planning n\'est pas encore établi.',
+            'edit_link' => 'Établir le planning',
+            'mine' => 'Votre chapitre',
+            'unassigned' => 'À attribuer',
         ],
         'status' => [
             'published' => 'Publié',

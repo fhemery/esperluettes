@@ -8,6 +8,7 @@ use App\Domains\Auth\Public\Api\AuthPublicApi;
 use App\Domains\Auth\Public\Api\Roles;
 use App\Domains\Calendar\Private\Activities\CollaborativeStory\Services\CollaborativeStoryConfigService;
 use App\Domains\Calendar\Private\Activities\CollaborativeStory\Services\CollaborativeStoryParticipantService;
+use App\Domains\Calendar\Private\Activities\CollaborativeStory\View\Models\PlanningViewBuilder;
 use App\Domains\Calendar\Private\Models\Activity;
 use App\Domains\Story\Public\Api\StoryPublicApi;
 use Illuminate\Contracts\View\View;
@@ -22,6 +23,7 @@ class CollaborativeStoryComponent extends Component
         private readonly CollaborativeStoryParticipantService $participants,
         private readonly AuthPublicApi $auth,
         private readonly StoryPublicApi $stories,
+        private readonly PlanningViewBuilder $planning,
     ) {}
 
     public function render(): View
@@ -43,15 +45,27 @@ class CollaborativeStoryComponent extends Component
             }
         }
 
+        $participant = $userId > 0 ? $this->participants->participantFor($this->activity->id, $userId) : null;
+        $isConfirmed = $userId > 0 && $this->auth->hasAnyRole([Roles::USER_CONFIRMED, Roles::MODERATOR, Roles::ADMIN, Roles::TECH_ADMIN]);
+        $isManager = $userId > 0 && $this->auth->hasAnyRole([Roles::MODERATOR, Roles::ADMIN, Roles::TECH_ADMIN]);
+
+        // The planning is built only for a confirmed participant or a gestionnaire.
+        $planning = ($isConfirmed && ($participant !== null || $isManager))
+            ? $this->planning->for($this->activity, $userId, $isManager)
+            : null;
+
         return view('collaborative-story::components.collaborative-story', [
             'storyState' => $storyState,
             'story' => $story,
             'activity' => $this->activity,
             'registrationOpen' => $this->configService->isRegistrationOpen($this->activity),
             'registrationEndsAt' => $this->configService->settingsFor($this->activity->id)?->registration_ends_at,
-            'isConfirmed' => $userId > 0 && $this->auth->hasAnyRole([Roles::USER_CONFIRMED, Roles::MODERATOR, Roles::ADMIN, Roles::TECH_ADMIN]),
+            'isConfirmed' => $isConfirmed,
+            'isManager' => $isManager,
+            'planning' => $planning,
+            'hasOwnUnpublished' => collect($planning ?? [])->contains(fn ($c) => $c->mine && ! $c->isPublished),
             // Only the viewer's own row is ever loaded.
-            'participant' => $userId > 0 ? $this->participants->participantFor($this->activity->id, $userId) : null,
+            'participant' => $participant,
         ]);
     }
 }

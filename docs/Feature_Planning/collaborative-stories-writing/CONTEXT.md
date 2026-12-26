@@ -17,6 +17,17 @@ assumption most likely to be reversed, something deliberately left out, what to
 double-check. Newest entry first; 3–8 lines each; never a summary of the
 section you just wrote.
 
+### BUILD phase 7 → next (2026-12-26)
+
+- `PlanningViewBuilder::for()` returns `[]` for « no planning » and the component passes `null`
+  when the viewer may not see it; Phase 9 can reuse the viewer's own `PlannedChapterView` (`mine`).
+- Title and URL of a chapter are built from the **base story's** slug: a planned chapter is
+  assumed to belong to the activity's base story. « sans plume » is for gestionnaires when
+  the chapter is in turn; everyone else (and a plume with no profile left) reads « À attribuer ».
+- The seeded planned activities use raw inserts with auto ids (no pinned story ids); their
+  stories are `histoire-collaborative-N`. `e2e/support/fixtures.ts` was not extended.
+- Not checked in a browser: layout, 375 px, dark theme (§3.2).
+
 ### BUILD phase 6 → next (2026-12-26)
 
 - The mention is built with the app locale (`planning.credit.*`): tests must `setLocale('fr')`.
@@ -622,7 +633,7 @@ refusal are for the browser.
 | 4 | One activity per story, base-story lock, date guards | M | 3 | TODO |
 | 5 | Planning form on the edit page | M | 3, 4 | DONE |
 | 6 | First publication and mention des plumes — **risky** | S | 2, 3 | TODO |
-| 7 | Planning on the activity page | M | 3, 6 | TODO |
+| 7 | Planning on the activity page | M | 3, 6 | DONE |
 | 8 | Writing endpoint — **risky** | M | 2, 3, 4, 6 | TODO |
 | 9 | Writing form on the activity page | M | 7, 8 | TODO |
 
@@ -1184,3 +1195,4 @@ results go here too, under their id.
   reads the planning and the settings row with `lockForUpdate()`; the « Préparer » box hides
   on a reactive `rowCount`. New tests in `ParticipantCleanupTest`, `ActivityDateGuardTest`,
   `PlanningAdminTest`; Calendar 567 passed.
+- **Phase 7** (2026-12-26): `PlannedChapterView`, `PlanningViewBuilder`, `_planning` partial in the activity component (confirmed participants and gestionnaires only), leave confirmation mentions unpublished chapters, two seeded planned activities; `PlanningPageTest` (11) and `E2eSeederTest` green.
