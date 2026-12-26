@@ -148,6 +148,22 @@ agent shims, the docs and the dev scripts, surfaced by finished tasks.
     transaction », via a query log), and the builder prompt lists the rules to re-read before
     finishing such a phase.
 
+18. **An acceptance line written as a bare grep failed VERIFY on a comment.**
+    *(collaborative-stories-publication)* Phase 3 said « `grep -ri "indicative"
+    app/Domains/Calendar` finds only the two tests ». BUILD had left an unrelated
+    migration comment using the word; it saw the match, reported it, and did not
+    fix it; VERIFY failed the phase and a fix round was needed. Fix: PLAN states
+    such criteria as « no user-facing string or lang key », not a raw grep; and
+    the builder rule: a criterion you can see failing is fixed before you finish,
+    not reported.
+
+19. **The fix step's commit message was refused by the commit hooks.**
+    *(collaborative-stories-publication)* The fix after VERIFY used a free-form
+    subject (« Calendar: reword… », and an `Opus` co-author trailer) that commitlint
+    rejected (type-case, type-enum); the template subject went through, the agent's
+    text only reached the body. Fix: the fix prompt gives the subject to use
+    (`fix(<scope>): …`), so the agent text is not lost.
+
 ## Why
 
 So that what one task learns the hard way is fixed for the next, instead of
