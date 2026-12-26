@@ -17,6 +17,18 @@ final class Planning
         return $this->chapters === [];
     }
 
+    /** The first chapter never published, whatever the activity's state. */
+    public function firstUnpublished(): ?PlannedChapterState
+    {
+        foreach ($this->chapters as $state) {
+            if (! $state->isPublished) {
+                return $state;
+            }
+        }
+
+        return null;
+    }
+
     public function inTurn(): ?PlannedChapterState
     {
         foreach ($this->chapters as $state) {

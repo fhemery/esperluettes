@@ -58,4 +58,14 @@ describe('Collaborative story e2e seeder', function () {
         ])->pluck('id'))->pluck('base_story_id');
         expect($storyIds->unique()->count())->toBe(2)->and($storyIds->contains(1))->toBeFalse();
     });
+
+    it('leaves nothing due', function () {
+        $this->seed(E2eAccountsSeeder::class);
+        publicStory('Histoire E2E', (int) DB::table('users')->where('email', E2eAccountsSeeder::AUTHOR_EMAIL)->value('id'), ['slug' => 'histoire-e2e-1']);
+        $this->seed(E2eCollaborativeStorySeeder::class);
+
+        foreach (Activity::pluck('id') as $id) {
+            expect(autoPublisher()->publishDue((int) $id))->toBeFalse();
+        }
+    });
 });
