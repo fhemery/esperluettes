@@ -27,7 +27,8 @@ scoped to the task that actually changed.
 - **Fanart — seed a report reason for the fanart moderation topic in production** · `fanart-report-prod-reason/` · interactive · complexity:2 · TODO
 - **Moderation — return the guard's refusal message to the report modal** · `moderation-report-guard-message/` · interactive · complexity:2 · TODO
 - **Chapter annotations — image annotation** · `annotations-images/` · interactive · TODO: split from `annotations-v4/` REFINE; needs a stable block id persisted through Editor + Story first.
-- **Calendar — collaborative writing: chapter assignment, writing form, scheduled publication and credit** · `collaborative-stories-writing/` · interactive · complexity:5 · TODO
+- **Calendar — collaborative writing: chapter planning, writing form and credit** · `collaborative-stories-writing/` · interactive · complexity:4 · READY
+- **Calendar — collaborative writing: automatic publication at the planned date** · `collaborative-stories-publication/` · interactive · complexity:3 · TODO
 - **Calendar — collaborative writing: notifications to writers and managers** · `collaborative-stories-notifications/` · interactive · complexity:3 · TODO
 - **Release mechanism with release note and rollout plan** · `release-notes/` · interactive · TODO
 - **`shared/dark_theme` — honour `role_based`** · `dark-theme-role-based/` · interactive · TODO: leftover from `feature-toggle-registration` (spec §9). Checked once at boot with no user, so `role_based` acts as `off`.

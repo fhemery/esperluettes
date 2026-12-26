@@ -6,7 +6,8 @@
 
 A Calendar activity type « Écriture collaborative » (`app/Domains/Calendar/Private/Activities/CollaborativeStory/`) with:
 
-- a settings row per activity: sign-up deadline, the account designated as « Le Jardin » (`garden_user_id`, admin and tech-admin only), the attached story (`base_story_id`) and the account that made it acceptable (`base_story_owner_id`);
+- a settings row per activity: sign-up deadline, the attached story (`base_story_id`) and the account that made it acceptable (`base_story_owner_id`);
+- « Le Jardin », one account for the whole site: the Config parameter `calendar.collaborative_story_garden_user_id`, set by admins (decided at the try-out of the first slice, in place of a designation per activity);
 - participants: confirmed members, with free-text availability.
 
 Chapters are still written and scheduled by hand on the account that owns the story.
