@@ -122,6 +122,18 @@ return [
         ],
     ],
 
+    'writing' => [
+        'flash' => [
+            'saved' => 'Votre chapitre est enregistré.',
+        ],
+        'validation' => [
+            'title_required' => 'Indiquez un titre.',
+            'title_max' => 'Le titre ne peut pas dépasser 255 caractères.',
+            'content_required' => 'Écrivez le texte du chapitre.',
+            'note_max' => 'La note ne peut pas dépasser :max caractères : la mention des plumes y sera ajoutée à la publication.',
+        ],
+    ],
+
     'validation' => [
         'story_shared' => 'Cette histoire est déjà utilisée par l\'activité « :name ».',
         'base_story_locked' => 'Des chapitres ont déjà été écrits pour cette histoire : elle ne peut plus être changée.',

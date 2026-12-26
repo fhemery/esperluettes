@@ -17,6 +17,19 @@ assumption most likely to be reversed, something deliberately left out, what to
 double-check. Newest entry first; 3–8 lines each; never a summary of the
 section you just wrote.
 
+### BUILD phase 8 → next (2026-12-26)
+
+- Session after a save: `cs_writing_refusal` = the `WritingRefusal` value (string),
+  `cs_writing_conflict` = the planned chapter id; both with old input. Validation errors go to
+  the **default** error bag. Phase 9 reads these; after a conflict it must render the form with
+  the *current* draft's fingerprint, not `old('base_fingerprint')` (A35).
+- `refusalFor()` does not read the draft: `BlockDocument` and `ChapterMissing` only come from
+  Story at save. Phase 9 must check `isBlockDocument` on the draft it shows (handoff phase 2).
+- `noteLimit(array $writerIds)` takes the plumes' ids, not a state: the page can pass
+  `PlannedChapterState::$writerIds`. Locale-dependent (the mention's wording).
+- `save()` rethrows Story's `Stale` `ChapterDraftException` unchanged; every other Story refusal
+  becomes a `WritingRefusedException`.
+
 ### BUILD phase 7 → next (2026-12-26)
 
 - `PlanningViewBuilder::for()` returns `[]` for « no planning » and the component passes `null`
@@ -1161,6 +1174,8 @@ Each is a decision the user may want to reverse — WRAP surfaces them.
 | A31 | The mention's alphabetical order ignores case and accents (`Str::ascii`); a plume with no profile left is not named, and with none named no line is added | BUILD 6 | Yes |
 | A32 | `settle()` reads outside any transaction before the planning save's own one, so « the lock is the first statement » holds for the save's transaction, not for the whole call; the Phase 3 test was narrowed to that | BUILD 6 | Yes |
 | A33 | `releaseWriter()` takes the locked activity, not `?int $activityId`: the withdrawal must lock the activity as the first statement of its own transaction, so the caller locks and the plain read of a user's activities (`activityIdsOf()`) runs before that transaction | BUILD fix 3–6 | Yes |
+| A34 | Writing refusals are checked in this order: not assigned (unknown chapter and other activity included), activity not active, chapter published, previous not published, deadline passed, no story, story unavailable, owner no longer an author. `ChapterMissing` is only a chapter that still exists in another story; a chapter that no longer exists is written again (A28) | BUILD 8 | Yes |
+| A35 | After a conflict the plume saves over the current version with that version's fingerprint, as the page shows it then; the session carries only the planned chapter id, not a fingerprint | BUILD 8 | Yes |
 
 ## 5. Build & verify log
 
@@ -1196,3 +1211,7 @@ results go here too, under their id.
   on a reactive `rowCount`. New tests in `ParticipantCleanupTest`, `ActivityDateGuardTest`,
   `PlanningAdminTest`; Calendar 567 passed.
 - **Phase 7** (2026-12-26): `PlannedChapterView`, `PlanningViewBuilder`, `_planning` partial in the activity component (confirmed participants and gestionnaires only), leave confirmation mentions unpublished chapters, two seeded planned activities; `PlanningPageTest` (11) and `E2eSeederTest` green.
+- **Phase 8** (2026-12-26): `WritingRefusal`, `WritingRefusedException`, `CollaborativeStoryWritingService`
+  (`refusalFor()`, `noteLimit()`, `save()` under the activity lock), `SaveChapterTextRequest`,
+  `CollaborativeStoryWritingController` and `PUT …/chapters/{plannedChapterId}`; `WritingEndpointTest`
+  (25) failed on the missing route first, then green; gate green. Decisions A34–A35.

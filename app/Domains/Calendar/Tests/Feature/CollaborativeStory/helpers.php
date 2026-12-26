@@ -13,6 +13,7 @@ use App\Domains\Calendar\Private\Activities\CollaborativeStory\Services\Collabor
 use App\Domains\Calendar\Private\Activities\CollaborativeStory\Support\Planning;
 use App\Domains\Calendar\Private\Models\Activity;
 use App\Domains\Story\Public\Api\StoryPublicApi;
+use App\Domains\Story\Public\Contracts\ChapterDraftDto;
 use Illuminate\Database\Events\TransactionBeginning;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -323,4 +324,52 @@ function spyLockedReads(): object
     app()->instance(CollaborativeStoryConfigService::class, $spy);
 
     return $seen;
+}
+
+/**
+ * An active activity whose base story belongs to a moderator (the story account),
+ * already holding one published chapter, with Alice signed up and plume of chapter 1.
+ * Returns { cs, owner, story, alice, planned }.
+ */
+function writingActivity(TestCase $t): object
+{
+    $owner = moderator($t, ['name' => 'Compte histoire', 'email' => 'compte-histoire@example.com']);
+    $story = publicStory('Histoire collaborative', $owner->id);
+    createPublishedChapter($t, $story, $owner);
+    $cs = createCollaborativeStory($t, [
+        'preview_starts_at' => now()->subDays(10),
+        'active_starts_at' => now()->subDays(5),
+        'active_ends_at' => now()->addDays(30),
+    ], ['base_story_id' => $story->id, 'base_story_owner_id' => $owner->id]);
+    $alice = alice($t, ['name' => 'Alice']);
+    joinCollaborativeStory($cs->id, $alice->id);
+    $planned = planChapter($cs, [], [$alice->id]);
+
+    return (object) compact('cs', 'owner', 'story', 'alice', 'planned');
+}
+
+/** A plume's save of a planned chapter through the writing route, as `$user`. */
+function saveChapterText(TestCase $t, object $cs, int $plannedChapterId, $user, array $fields = []): TestResponse
+{
+    return $t->actingAs($user)->put(
+        route('collaborative-story.chapters.update', ['activity' => $cs->id, 'plannedChapterId' => $plannedChapterId]),
+        array_merge(['title' => 'Mon chapitre', 'content' => '<p>Il était une fois.</p>', 'author_note' => null, 'base_fingerprint' => null], $fields),
+    );
+}
+
+/** The current draft of a planned chapter, read in the story account's name. */
+function plannedChapterDraft(object $w): ?ChapterDraftDto
+{
+    $chapterId = PlannedChapter::query()->whereKey($w->planned->id)->value('chapter_id');
+
+    return $chapterId === null ? null : app(StoryPublicApi::class)->getChapterDraft($w->story->id, $w->owner->id, (int) $chapterId);
+}
+
+/** Every chapter row of a story and every credits row, raw, to prove a refusal changed nothing. */
+function storySnapshot(int $storyId): array
+{
+    return [
+        DB::table('story_chapters')->where('story_id', $storyId)->orderBy('id')->get()->all(),
+        DB::table('story_chapter_credits')->orderBy('user_id')->get()->all(),
+    ];
 }
