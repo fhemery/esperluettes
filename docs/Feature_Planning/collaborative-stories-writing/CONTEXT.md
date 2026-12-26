@@ -17,6 +17,17 @@ assumption most likely to be reversed, something deliberately left out, what to
 double-check. Newest entry first; 3–8 lines each; never a summary of the
 section you just wrote.
 
+### VERIFY (specs) → WRAP (2026-12-26)
+
+`e2e/tests/features/collaborative-stories-writing.spec.ts` (7 tests, temporary: delete at WRAP),
+page objects `CollaborativeStoryPage.ts`, fixtures `COLLAB`. Covered in a browser: « Préparer »
+(box hides, add, in-place removal), refused save on shared story 1 keeps rows, wrong date shown on its
+chapter then fixed and saved in local time, removal confirmation by keyboard with the written-chapter
+sentence, Quill writing form save and reload, two-session conflict, 375 px writing form, no planning
+for a non-member. Not automated: MySQL parallel first saves, deadline passed while typing, advanced
+mode, deleted story, dark theme, publication loop and mention (looked at by the judging step).
+`gotoEditByName` now walks the paginated activity list.
+
 ### BUILD phase 9 → WRAP (2026-12-26)
 
 - `panelFor()` looks at the first *unpublished* chapter (not `inTurn()`), so a closed activity still shows the reason `not_active`. A chapter of a later turn gives no panel.

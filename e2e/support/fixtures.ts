@@ -337,3 +337,19 @@ export const FANART = {
   ids: { work: 1, chapterThree: 2, soundOne: 3, soundThree: 4 },
   titles: { work: 'Fanart oeuvre E2E' },
 } as const;
+
+/**
+ * The *Écriture collaborative* activities, written by
+ * `app/Domains/Calendar/Database/Seeders/E2eCollaborativeStorySeeder.php`.
+ * `confirmed` is the reader the specs drive; `author` is the « Le Jardin » account.
+ */
+export const COLLAB = {
+  /** Open, `confirmed` and `author` signed up, no planning: the « Préparer » path. */
+  joined: { slug: 'ecriture-collaborative-inscrit', name: 'Écriture collaborative — déjà inscrit' },
+  /** Active, `confirmed` plume of chapter 1 (in turn, no text), `author` of chapter 2. */
+  turn: { slug: 'ecriture-collaborative-chapitre-en-cours', name: 'Écriture collaborative — chapitre en cours' },
+  /** Active, chapter 1 published, 2 written, 3 without plume. */
+  published: { slug: 'ecriture-collaborative-chapitre-publie', name: 'Écriture collaborative — premier chapitre publié' },
+  /** Open, `confirmed` not signed up. */
+  open: { slug: 'ecriture-collaborative-ouverte', name: 'Écriture collaborative — inscriptions ouvertes' },
+} as const;

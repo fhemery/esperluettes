@@ -32,7 +32,11 @@ export class AdminActivityFormPage {
    * Ids are not pinned by the seeder, and the name is what the list shows.
    */
   async gotoEditByName(activityName: string): Promise<void> {
-    await this.gotoIndex();
+    // The list is paginated (20 a page): walk the pages until the row shows.
+    for (let pageNumber = 1; pageNumber <= 5; pageNumber++) {
+      await this.page.goto(`/admin/calendar/activities?page=${pageNumber}`);
+      if ((await this.rowEditLink(activityName).count()) > 0) break;
+    }
     await this.rowEditLink(activityName).click();
     await this.page.waitForURL(/\/admin\/calendar\/activities\/\d+\/edit$/);
   }
