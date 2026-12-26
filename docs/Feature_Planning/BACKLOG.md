@@ -44,6 +44,7 @@ scoped to the task that actually changed.
 - **Plan coverage claims must list one test per row** · `plan-coverage-claims-must-list-one-test-per-row/` · interactive · TODO
 - **Wrap skill squashes even though the Takt mission says not to** · `wrap-skill-squashes-even-though-the-takt-mission-s/` · interactive · TODO
 - **Admin views use the nonexistent class bg-surface-read** · `admin-views-use-the-nonexistent-class-bg-surface-r/` · interactive · TODO
+- **Config test helper forgets the wrong cache key** · `config-test-helper-forgets-the-wrong-cache-key/` · interactive · TODO
 
 ## Done
 
