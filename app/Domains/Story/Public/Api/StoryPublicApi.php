@@ -5,6 +5,7 @@ namespace App\Domains\Story\Public\Api;
 use App\Domains\Shared\Contracts\ProfilePublicApi;
 use App\Domains\Shared\Dto\StorySearchResultDto;
 use App\Domains\Story\Private\Services\ChapterCreditService;
+use App\Domains\Story\Private\Services\ChapterDraftService;
 use App\Domains\Story\Private\Services\ChapterService;
 use App\Domains\Story\Private\Services\ReadingProgressService;
 use App\Domains\Story\Private\Services\CoverService;
@@ -16,6 +17,8 @@ use App\Domains\Story\Private\Models\Story;
 use App\Domains\Story\Private\Support\GetStoryOptions;
 use App\Domains\Story\Private\Support\StoryFilterAndPagination;
 use App\Domains\Story\Public\Contracts\AuthoredChapterDto;
+use App\Domains\Story\Public\Contracts\ChapterDraftDto;
+use App\Domains\Story\Public\Contracts\ChapterDraftException;
 use App\Domains\Story\Public\Contracts\StoryChapterDto;
 use App\Domains\Story\Public\Contracts\StorySummaryDto;
 use App\Domains\Story\Public\Contracts\UserStoryListItemDto;
@@ -56,6 +59,7 @@ class StoryPublicApi
         private readonly StoryPreferenceService $preferences,
         private readonly ReadingProgressService $readingProgress,
         private readonly ChapterCreditService $credits,
+        private readonly ChapterDraftService $drafts,
     ) {
     }
 
@@ -112,6 +116,49 @@ class StoryPublicApi
             $result[(int) $storyId] = array_map(fn ($c) => StoryChapterDto::fromModel($c), $chapters);
         }
         return $result;
+    }
+
+    /**
+     * The text of a chapter never published, for a caller that authorised the
+     * reader itself. Null when the story is deleted (soft or not), `$ownerId` is
+     * not among its authors, the chapter is not of this story, or it was ever
+     * published. Pass `$ownerId` from the caller's own records, never a request.
+     */
+    public function getChapterDraft(int $storyId, int $ownerId, int $chapterId): ?ChapterDraftDto
+    {
+        return $this->drafts->read($storyId, $ownerId, $chapterId);
+    }
+
+    /**
+     * Create (`$chapterId` null) or update an unpublished chapter for the story
+     * account `$ownerId`, in the name of `$actingUserId`. Spends no credit and
+     * keeps the chapter's own `publish_at`. An update needs the fingerprint of
+     * the text it started from.
+     *
+     * @throws ChapterDraftException with the reason Story refused
+     * @throws \Illuminate\Validation\ValidationException keys `title`, `content`, `author_note`
+     */
+    public function saveChapterDraft(
+        int $storyId,
+        int $ownerId,
+        int $actingUserId,
+        ?int $chapterId,
+        string $title,
+        string $content,
+        ?string $authorNote,
+        ?string $baseFingerprint,
+    ): ChapterDraftDto {
+        return $this->drafts->save($storyId, $ownerId, $actingUserId, $chapterId, $title, $content, $authorNote, $baseFingerprint);
+    }
+
+    /**
+     * Append a plain-text line (escaped here) as one paragraph after the note of
+     * a chapter published once. No event; `last_edited_at` untouched. False when
+     * the chapter is missing, of another story, or never published.
+     */
+    public function appendChapterCredit(int $storyId, int $chapterId, string $line): bool
+    {
+        return $this->drafts->appendCredit($storyId, $chapterId, $line);
     }
 
     public function getAvailableChapterCredits(int $userId): int

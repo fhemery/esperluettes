@@ -17,6 +17,19 @@ assumption most likely to be reversed, something deliberately left out, what to
 double-check. Newest entry first; 3–8 lines each; never a summary of the
 section you just wrote.
 
+### BUILD phase 2 → next (2026-12-26)
+
+- `saveChapterDraft()` with `chapterId = null` ignores `baseFingerprint`: Calendar decides
+  when a create is right (A28: after `ChapterMissing`, retry with null).
+- `getChapterDraft()` returns a block document too (`isBlockDocument = true`, `content` =
+  derived HTML); only the save refuses it. Phase 9 must not offer the form for it.
+- The fingerprint hashes title, text, note and blocks — so Phase 6's credit line changes it,
+  harmless since the chapter is published by then.
+- Story re-checks under a lock on the **chapter** row only (no story-row lock: the ordinary
+  publish updates chapter then story, so locking story first could deadlock). A create takes
+  no lock in Story: Calendar's activity-row lock (§2.7 #5) serialises creates.
+- New lang key `story::validation.chapter.title.max`.
+
 ### BUILD phase 1 → next (2026-12-26)
 
 - `persistNewChapter()` / `persistChapterChanges()` open **no** transaction of their own:
@@ -1081,6 +1094,8 @@ Each is a decision the user may want to reverse — WRAP surfaces them.
 | A26 | If the story account is no longer an author and a co-author publishes, the mention is still added | DESIGN | Yes |
 | A27 | At most 50 planned chapters per activity | DESIGN | Yes |
 | A28 | If the story account deletes a draft while a plume is writing, the plume's save creates it again, without a warning | DESIGN | Yes |
+| A29 | The draft fingerprint is a hash of the chapter's title, text, note and blocks, not of `updated_at`: a save that changes nothing does not make a co-plume's text stale | BUILD 2 | Yes |
+| A30 | In a draft save the title is only trimmed, as in the ordinary form; a title or text is blank when nothing is left after stripping tags, decoding entities and trimming spaces and U+00A0 | BUILD 2 | Yes |
 
 ## 5. Build & verify log
 
@@ -1091,3 +1106,7 @@ results go here too, under their id.
 - **Phase 1** (2026-12-26): `ChapterHtml`, `ChapterFields`, `persistNewChapter()` /
   `persistChapterChanges()` extracted; 5 characterization tests added, green before and
   after; all Story tests pass unedited; `pnpm run gate` green. Nothing contradicted the plan.
+- **Phase 2** (2026-12-26): `ChapterDraftService` + `getChapterDraft()` / `saveChapterDraft()` /
+  `appendChapterCredit()` on `StoryPublicApi`, `ChapterDraftDto` / `ChapterDraftRefusal` /
+  `ChapterDraftException`; the 18 planned tests in `StoryPublicApiChapterDraftTest` pass;
+  `pnpm run gate` green. Nothing contradicted the plan.

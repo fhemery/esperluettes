@@ -75,6 +75,7 @@ return [
     'chapter' => [
         'title' => [
             'required' => 'Le titre est requis.',
+            'max' => 'Le titre ne peut pas dépasser 255 caractères.',
         ],
         'author_note_too_long' => 'La note de l\'auteur dépasse la limite de 1000 caractères.',
         'content' => [
