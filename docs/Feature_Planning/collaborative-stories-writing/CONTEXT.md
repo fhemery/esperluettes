@@ -17,6 +17,20 @@ assumption most likely to be reversed, something deliberately left out, what to
 double-check. Newest entry first; 3–8 lines each; never a summary of the
 section you just wrote.
 
+### BUILD phase 3 → next (2026-12-26)
+
+- `CollaborativeStoryPlanningReader::read()` is the only place statuses are computed; a
+  deadline passed without text, or a publication date passed, is « Late » even for a
+  chapter not yet in turn (A24). `PlannedChapterState::publicationMoment()` is the real
+  first publication (`published_at`, else Story's `firstPublishedAt`), else the planned date.
+- `save()` takes `$rows` keyed by planned-chapter id (int or string) or `new-N`; dates are
+  parsed with `Carbon::parse` as the registration deadline is, and cut to the minute. A
+  « future » date may be the current minute. Errors: error bag `planning`.
+- `releaseWriter()` reads the activity ids first, then locks each in ascending order and
+  deletes under that lock; `leave()` and `removeUser()` wrap it with the sign-out row delete.
+- `storyChapterFor()` (CST/helpers.php) gives each Story chapter a fresh author
+  (`auteurN@example.com`), so tests can still create `alice`, `bob` and `carol` freely.
+
 ### BUILD phase 2 → next (2026-12-26)
 
 - `saveChapterDraft()` with `chapterId = null` ignores `baseFingerprint`: Calendar decides
@@ -1110,3 +1124,9 @@ results go here too, under their id.
   `appendChapterCredit()` on `StoryPublicApi`, `ChapterDraftDto` / `ChapterDraftRefusal` /
   `ChapterDraftException`; the 18 planned tests in `StoryPublicApiChapterDraftTest` pass;
   `pnpm run gate` green. Nothing contradicted the plan.
+- **Phase 3** (2026-12-26): three migrations (settings column + index, planned chapters,
+  writers), `PlannedChapter` / `PlannedChapterWriter`, `ActivityFinished`, `ActivityLock`,
+  `PlannedChapterStatus`, `Planning` / `PlannedChapterState`, `CollaborativeStoryPlanningReader`,
+  `CollaborativeStoryPlanningService` (`save()`, `releaseWriter()`), plume release in
+  `leave()` / `removeUser()`; `PlanningSaveTest`, `PlanningStatusTest` and the cleanup test
+  pass; migrate / rollback / migrate on MySQL dev passes. Nothing contradicted the plan.

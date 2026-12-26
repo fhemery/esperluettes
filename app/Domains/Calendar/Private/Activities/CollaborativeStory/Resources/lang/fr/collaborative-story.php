@@ -57,6 +57,28 @@ return [
         'base_story_deleted' => 'L\'histoire de base a été supprimée. Choisissez-en une autre ou videz le champ.',
     ],
 
+    'planning' => [
+        'status' => [
+            'published' => 'Publié',
+            'withdrawn' => 'Dépublié',
+            'late' => 'En retard',
+            'upcoming' => 'À venir',
+            'written' => 'Écrit',
+            'writing' => 'En cours d\'écriture',
+        ],
+        'error' => [
+            'finished' => 'L\'activité est terminée : son planning ne peut plus être modifié.',
+            'too_many' => 'Un planning compte au plus :max chapitres.',
+            'date_required' => 'Indiquez une date et une heure.',
+            'outside_period' => 'Cette date doit être dans la période d\'activité.',
+            'in_the_past' => 'Cette date doit être dans le futur.',
+            'publishes_before_deadline' => 'La publication ne peut pas précéder la fin d\'écriture.',
+            'deadline_before_previous' => 'La fin d\'écriture doit suivre la publication du chapitre précédent.',
+            'not_participant' => 'Seuls les inscrits peuvent être plumes d\'un chapitre.',
+            'new_plume_needs_new_date' => 'Pour ajouter une plume, déplacez aussi la date de publication, déjà passée.',
+        ],
+    ],
+
     'validation' => [
         'availability_required' => 'Indiquez vos disponibilités.',
         'availability_max' => 'Vos disponibilités ne peuvent pas dépasser 1000 caractères.',

@@ -5,9 +5,16 @@ declare(strict_types=1);
 use App\Domains\Calendar\Private\Activities\CollaborativeStory\CollaborativeStoryRegistration;
 use App\Domains\Calendar\Private\Activities\CollaborativeStory\Models\CollaborativeStoryParticipant;
 use App\Domains\Calendar\Private\Activities\CollaborativeStory\Models\CollaborativeStorySettings;
+use App\Domains\Calendar\Private\Activities\CollaborativeStory\Models\PlannedChapter;
+use App\Domains\Calendar\Private\Activities\CollaborativeStory\Models\PlannedChapterWriter;
 use App\Domains\Calendar\Private\Activities\CollaborativeStory\Services\CollaborativeStoryConfigService;
+use App\Domains\Calendar\Private\Activities\CollaborativeStory\Services\CollaborativeStoryPlanningReader;
+use App\Domains\Calendar\Private\Activities\CollaborativeStory\Services\CollaborativeStoryPlanningService;
+use App\Domains\Calendar\Private\Activities\CollaborativeStory\Support\Planning;
 use App\Domains\Calendar\Private\Models\Activity;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 use Tests\TestCase;
 
 /**
@@ -104,4 +111,112 @@ function collaborativeStoryParticipantRow(int $activityId, int $userId): ?Collab
         ->where('activity_id', $activityId)
         ->where('user_id', $userId)
         ->first();
+}
+
+/**
+ * Insert a planned chapter on an activity, bypassing the planning service.
+ * Dates default to a valid slot inside the default active period; `$writerIds`
+ * become its plumes.
+ *
+ * @param array<string,mixed> $attributes
+ * @param list<int> $writerIds
+ */
+function planChapter(object $cs, array $attributes = [], array $writerIds = []): PlannedChapter
+{
+    $position = (int) PlannedChapter::query()->where('activity_id', $cs->id)->max('position') + 1;
+
+    $chapter = PlannedChapter::create(array_merge([
+        'activity_id' => $cs->id,
+        'position' => $position,
+        'writing_ends_at' => now()->addDays(7 + $position * 2)->startOfMinute(),
+        'publishes_at' => now()->addDays(8 + $position * 2)->startOfMinute(),
+    ], $attributes));
+
+    foreach ($writerIds as $userId) {
+        PlannedChapterWriter::create(['planned_chapter_id' => $chapter->id, 'user_id' => $userId]);
+    }
+
+    return $chapter;
+}
+
+/**
+ * One row of the planning form, as the service takes it.
+ *
+ * @param list<int> $userIds
+ * @return array{writing_ends_at: mixed, publishes_at: mixed, user_ids: list<int>}
+ */
+function planningRow(DateTimeInterface|string|null $ends, DateTimeInterface|string|null $publishes, array $userIds = []): array
+{
+    return ['writing_ends_at' => $ends, 'publishes_at' => $publishes, 'user_ids' => $userIds];
+}
+
+/** Save a planning through the service. */
+function savePlanning(object $cs, array $rows, array $removedIds = []): void
+{
+    app(CollaborativeStoryPlanningService::class)->save($cs->id, $rows, $removedIds);
+}
+
+/**
+ * Run a planning save that must be refused; the messages by key, in the
+ * `planning` error bag.
+ *
+ * @return array<string, list<string>>
+ */
+function planningRefusal(object $cs, array $rows, array $removedIds = []): array
+{
+    try {
+        savePlanning($cs, $rows, $removedIds);
+    } catch (ValidationException $e) {
+        expect($e->errorBag)->toBe('planning');
+
+        return $e->errors();
+    }
+    test()->fail('Expected the planning save to be refused.');
+}
+
+/** Every planned-chapter and writer row, to prove a refused save changed nothing. */
+function planningSnapshot(int $activityId): array
+{
+    return [
+        DB::table('calendar_collaborative_story_chapters')->where('activity_id', $activityId)->orderBy('id')->get()->all(),
+        DB::table('calendar_collaborative_story_chapter_writers')->orderBy('id')->get()->all(),
+    ];
+}
+
+/** An activity that is active now, for statuses that depend on the turn. */
+function activeCollaborativeStory(TestCase $t): object
+{
+    return createCollaborativeStory($t, [
+        'preview_starts_at' => now()->subDays(10),
+        'active_starts_at' => now()->subDays(5),
+        'active_ends_at' => now()->addDays(30),
+    ]);
+}
+
+/** A Story chapter ('published' or draft) by a fresh author; returns the Chapter model. */
+function storyChapterFor(TestCase $t, string $kind, string $text = '<p>Un texte.</p>')
+{
+    static $n = 0;
+    ++$n;
+    $author = carol($t, ['name' => 'Auteur' . $n, 'email' => 'auteur' . $n . '@example.com']);
+    $story = publicStory('Histoire ' . $n, $author->id);
+
+    return $kind === 'published'
+        ? createPublishedChapter($t, $story, $author, ['content' => $text])
+        : createUnpublishedChapter($t, $story, $author, ['content' => $text]);
+}
+
+/** A planned chapter whose Story chapter is published. */
+function publishedPlannedChapter(TestCase $t, object $cs, array $attributes = [], array $writerIds = []): PlannedChapter
+{
+    return planChapter($cs, array_merge([
+        'chapter_id' => storyChapterFor($t, 'published')->id,
+        'published_at' => now()->subHour(),
+    ], $attributes), $writerIds);
+}
+
+/** The planning of an activity as the reader gives it. */
+function readPlanning(object $cs): Planning
+{
+    return app(CollaborativeStoryPlanningReader::class)->read($cs->activity->fresh());
 }

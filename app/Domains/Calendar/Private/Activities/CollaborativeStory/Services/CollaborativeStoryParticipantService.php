@@ -7,6 +7,7 @@ namespace App\Domains\Calendar\Private\Activities\CollaborativeStory\Services;
 use App\Domains\Calendar\Private\Activities\CollaborativeStory\Models\CollaborativeStoryParticipant;
 use App\Domains\Shared\Contracts\ProfilePublicApi;
 use App\Domains\Shared\Dto\ProfileDto;
+use Illuminate\Support\Facades\DB;
 
 /**
  * A member's own sign-up to a collaborative-story activity. Availability is
@@ -14,7 +15,10 @@ use App\Domains\Shared\Dto\ProfileDto;
  */
 class CollaborativeStoryParticipantService
 {
-    public function __construct(private readonly ProfilePublicApi $profiles) {}
+    public function __construct(
+        private readonly ProfilePublicApi $profiles,
+        private readonly CollaborativeStoryPlanningService $planning,
+    ) {}
 
     public function participantFor(int $activityId, int $userId): ?CollaborativeStoryParticipant
     {
@@ -38,12 +42,16 @@ class CollaborativeStoryParticipantService
         $participant->update(['availability' => $availability]);
     }
 
+    /** Signs out, and releases the member from the activity's unpublished chapters. */
     public function leave(int $activityId, int $userId): void
     {
-        CollaborativeStoryParticipant::query()
-            ->where('activity_id', $activityId)
-            ->where('user_id', $userId)
-            ->delete();
+        DB::transaction(function () use ($activityId, $userId) {
+            $this->planning->releaseWriter($userId, $activityId);
+            CollaborativeStoryParticipant::query()
+                ->where('activity_id', $activityId)
+                ->where('user_id', $userId)
+                ->delete();
+        });
     }
 
     /**
@@ -71,9 +79,12 @@ class CollaborativeStoryParticipantService
             ->all();
     }
 
-    /** Every sign-up of a user who was deactivated or deleted. */
+    /** Every sign-up of a user who was deactivated or deleted, and their unpublished chapters. */
     public function removeUser(int $userId): void
     {
-        CollaborativeStoryParticipant::query()->where('user_id', $userId)->delete();
+        DB::transaction(function () use ($userId) {
+            $this->planning->releaseWriter($userId);
+            CollaborativeStoryParticipant::query()->where('user_id', $userId)->delete();
+        });
     }
 }
