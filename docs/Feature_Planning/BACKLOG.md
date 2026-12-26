@@ -27,7 +27,6 @@ scoped to the task that actually changed.
 - **Fanart — seed a report reason for the fanart moderation topic in production** · `fanart-report-prod-reason/` · interactive · complexity:2 · TODO
 - **Moderation — return the guard's refusal message to the report modal** · `moderation-report-guard-message/` · interactive · complexity:2 · TODO
 - **Chapter annotations — image annotation** · `annotations-images/` · interactive · TODO: split from `annotations-v4/` REFINE; needs a stable block id persisted through Editor + Story first.
-- **Calendar — collaborative story-writing activity type** · `collaborative-stories-activities/` · interactive · complexity:4 · READY: first of three slices — activity type, configuration, base story and sign-up.
 - **Calendar — collaborative writing: chapter assignment, writing form, scheduled publication and credit** · `collaborative-stories-writing/` · interactive · complexity:5 · TODO
 - **Calendar — collaborative writing: notifications to writers and managers** · `collaborative-stories-notifications/` · interactive · complexity:3 · TODO
 - **Release mechanism with release note and rollout plan** · `release-notes/` · interactive · TODO
@@ -47,6 +46,7 @@ scoped to the task that actually changed.
 
 ## Done
 
+- [`collaborative-stories-activities`](_done/collaborative-stories-activities.md) · « Écriture collaborative » Calendar activity type: sign-up deadline, optional base story picked by « Le Jardin » (site Config parameter) or own stories, member sign-up with availability, admin participant list
 - [`statistics-profile`](_done/statistics-profile.md) · « Statistiques » profile tab (confirmed viewers, hideable by the owner): six figures counted on read plus two cumulative comment charts in the theme accent; old per-user definitions removed
 - [`worktree-prepare-should-install-the-playwright-bro`](_done/worktree-prepare-should-install-the-playwright-bro.md) · `workspace.js` installs Chromium, re-syncs `vendor/` each run, seeds only a DB with no migrations table, refuses the main checkout; `pnpm run worktree:setup|teardown` run it in any worktree
 - [`choice-buttons-font-size`](_done/choice-buttons-font-size.md) · chapter-choice block buttons drop `text-sm` and inherit the chapter body font size (stored chapters pick it up when re-saved)

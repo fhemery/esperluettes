@@ -126,6 +126,17 @@ agent shims, the docs and the dev scripts, surfaced by finished tasks.
     beside `sed`/heredoc as forbidden; `Tests/helpers.php` conventions in
     `docs/Domain_Structure.md` (or the testing doc) note the user-helper trap.
 
+16. **A per-activity setting was designed where a site parameter was wanted;
+    heredoc/`sed` again.** *(collaborative-stories-activities)* DESIGN put the
+    « Le Jardin » account on each activity (column + picker + admin-only guard,
+    the riskiest phase) to avoid a Config deptrac edge; at try-out the user
+    asked for a site parameter, and phases 1–4 were reworked (migration edited,
+    picker and four request fields removed, `BaseStoryConfigTest` rewritten).
+    Builders again used a heredoc and `sed` (see 9, 12, 13, 15). Fix: DESIGN
+    asks, as a blocking question, whether a value shared by every activity of a
+    type is a per-activity field or a site setting, rather than "solving" it
+    with a guard; the builder prompt names heredoc, `sed`, `perl` and `awk`.
+
 ## Why
 
 So that what one task learns the hard way is fixed for the next, instead of

@@ -11,7 +11,7 @@ This domain manages time-bound activities (writing challenges, contests, collabo
 The Calendar domain has two layers of responsibility:
 
 1. **Core** — owns the generic `Activity` record, its lifecycle state machine, the `CalendarRegistry` singleton, and the public-facing activity listing/detail pages.
-2. **Activity types** — each type (Jardino, Secret Gift, Quote Contest) lives under `Private/Activities/<TypeName>/` and plugs into the core via `ActivityRegistrationInterface`. The core knows nothing about type-specific data or UI beyond the component keys returned by the registration.
+2. **Activity types** — each type (Jardino, Secret Gift, Collaborative Story, Quote Contest) lives under `Private/Activities/<TypeName>/` and plugs into the core via `ActivityRegistrationInterface`. The core knows nothing about type-specific data or UI beyond the component keys returned by the registration.
 
 ## Core Concepts
 
@@ -41,7 +41,7 @@ Slugs are generated as `{slugified-name}-{id}` on creation. On name update, the 
 
 `CalendarRegistry` (a singleton) maps string type keys to `ActivityRegistrationInterface` implementations. Each registration provides:
 - `displayComponentKey()` — the Blade component key used by the detail page to render the activity's main UI.
-- `configComponentKey()` — an optional key for an admin configuration component, rendered inside the activity create/edit form. Backed by `configRules()` (validation rules merged into the activity request for that type only) and `persistConfig()`, run in the same transaction as the activity write. Secret Gift and Quote Contest both use this half; Jardino returns `null` and no-ops.
+- `configComponentKey()` — an optional key for an admin configuration component, rendered inside the activity create/edit form. Backed by `configRules()` (validation rules merged into the activity request for that type only) and `persistConfig()`, run in the same transaction as the activity write. Secret Gift, Collaborative Story and Quote Contest use this half; Jardino returns `null` and no-ops.
 
 The registry is populated at boot time in `CalendarServiceProvider`.
 
@@ -49,6 +49,7 @@ The registry is populated at boot time in `CalendarServiceProvider`.
 |----------|--------------------|-------------------|------------------|
 | `jardino` | `JardinoRegistration` | `jardino::jardino-component` | — |
 | `secret-gift` | `SecretGiftRegistration` | `secret-gift::secret-gift-component` | `secret-gift::secret-gift-config` |
+| `collaborative-story` | `CollaborativeStoryRegistration` | `collaborative-story::collaborative-story` | `collaborative-story::collaborative-story-config` |
 | `quote-contest` | `QuoteContestRegistration` | `quote-contest::quote-contest-component` | `quote-contest::quote-contest-config` |
 
 `Private/Support/DateOrderRule.php` is a shared validation rule available to
@@ -64,6 +65,7 @@ Each type documents itself; the core knows nothing about what they do.
 
 - [Jardino](Private/Activities/Jardino/README.md) — a word-count writing challenge with a shared garden map.
 - [Secret Gift](Private/Activities/SecretGift/README.md) — a secret-santa-style gift exchange.
+- [Collaborative Story](Private/Activities/CollaborativeStory/README.md) — *Écriture collaborative*: members sign up with their availability; an optional base story, from the site's « Le Jardin » account (a Config parameter set by admins) or the gestionnaire's own.
 - [Quote Contest](Private/Activities/QuoteContest/README.md) — *Concours de citations*: readers enter passages from their quote book into admin-defined categories, then vote anonymously.
 
 ## Architecture Decisions
@@ -87,6 +89,7 @@ Each type documents itself; the core knows nothing about what they do.
 | Display names and profile links | Profile (`ProfilePublicApi`) | Author and submitter names are resolved live, never frozen into a row |
 | User notifications | Notification (`NotificationPublicApi`, `NotificationFactory`) | The contest's five notifications; the `calendar` group is domain-wide so a second activity reuses it |
 | Event bus subscription | Events (`EventBus`) | Cross-domain event wiring uses the shared event bus |
+| Site-wide parameters | Config (`ConfigPublicApi`) | Collaborative Story's « Le Jardin » account is set once for the site by admins |
 
 ## Admin Panel
 

@@ -45,6 +45,10 @@
 
 **A quote-contest activity is only gated by its `role_restrictions`.** Nothing in the code restricts the contest page to confirmed users — decision #1 is enforced by the admin setting `user-confirmed` + `moderator` + `admin` on the activity itself. The reader write routes re-check phase and ownership in their services, since a forged POST never went past a rendered page.
 
+**Collaborative-story base story and « Le Jardin » are enforced in the service.** « Le Jardin » is a site-wide Config parameter (`calendar.collaborative_story_garden_user_id`, `ALL_ADMINS`), so only admins and tech-admins set it, in the configuration page. A changed base story is accepted only if it matches the posted `story_source`: « Le Jardin » among its authors, or the acting gestionnaire as its only author. The rule lives in `CollaborativeStoryConfigService::saveSettings()` and throws inside the activity's transaction — never move it into validation rules or the Blade panel, and never write `base_story_id` from anywhere else. A private story's title must never reach the page of a viewer who cannot read it (`StoryPublicApi::canRead()` decides, in the component).
+
+**Collaborative-story availability is private to its author and the gestionnaires.** `CollaborativeStoryParticipantService::participantsForManagers()` is the only method returning other members' availability, and only the admin edit page calls it. Always print it escaped.
+
 ## Events Emitted
 
 The Calendar domain emits no domain events.
@@ -61,16 +65,19 @@ The Calendar domain emits no domain events.
 - `Auth::UserDeleted` → SecretGift `RemoveParticipantOnUserRemoved::handle()` — un-enrols the user from every Secret Gift not yet shuffled.
 - `Auth::UserDeactivated` → SecretGift `RemoveParticipantOnUserRemoved::handle()` — same handler, same rule; deletion and deactivation are treated identically here.
 
-Subscriptions are wired in `JardinoServiceProvider::registerEventListeners()`, `QuoteContestServiceProvider::registerEventListeners()` and `SecretGiftServiceProvider::registerEventListeners()` via `EventBus`.
+- `Auth::UserDeleted` / `Auth::UserDeactivated` → CollaborativeStory `RemoveParticipantOnUserRemoved::handle()` — deletes the user's sign-ups to every collaborative-story activity.
+
+Subscriptions are wired in `JardinoServiceProvider::registerEventListeners()`, `QuoteContestServiceProvider::registerEventListeners()`, `SecretGiftServiceProvider::registerEventListeners()` and `CollaborativeStoryServiceProvider` via `EventBus`.
 
 ## Registry Registrations
 
-`CalendarServiceProvider::boot()` registers three built-in types into `CalendarRegistry`:
+`CalendarServiceProvider::boot()` registers four built-in types into `CalendarRegistry`:
 
 | Type key | Registration class | Display component | Config component |
 |----------|--------------------|-------------------|------------------|
 | `jardino` | `JardinoRegistration` | `jardino::jardino-component` | — |
 | `secret-gift` | `SecretGiftRegistration` | `secret-gift::secret-gift-component` | `secret-gift::secret-gift-config` |
+| `collaborative-story` | `CollaborativeStoryRegistration` | `collaborative-story::collaborative-story` | `collaborative-story::collaborative-story-config` |
 | `quote-contest` | `QuoteContestRegistration` | `quote-contest::quote-contest-component` | `quote-contest::quote-contest-config` |
 
 New activity types follow the same pattern: implement `ActivityRegistrationInterface`, create a `ServiceProvider`, register both in `CalendarServiceProvider`.
