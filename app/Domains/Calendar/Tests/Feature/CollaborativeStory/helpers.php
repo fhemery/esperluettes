@@ -12,8 +12,10 @@ use App\Domains\Calendar\Private\Activities\CollaborativeStory\Services\Collabor
 use App\Domains\Calendar\Private\Activities\CollaborativeStory\Services\CollaborativeStoryPlanningService;
 use App\Domains\Calendar\Private\Activities\CollaborativeStory\Support\Planning;
 use App\Domains\Calendar\Private\Models\Activity;
+use App\Domains\Story\Public\Api\StoryPublicApi;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Testing\TestResponse;
 use Illuminate\Validation\ValidationException;
 use Tests\TestCase;
 
@@ -228,4 +230,45 @@ function activityAndSettingsRows(int $activityId): array
         DB::table('calendar_activities')->where('id', $activityId)->first(),
         DB::table('calendar_collaborative_story_settings')->where('activity_id', $activityId)->first(),
     ];
+}
+
+/**
+ * A planned chapter whose Story chapter is a draft of a fresh story, by a fresh
+ * author, with `$writerIds` as its plumes. Returns { planned, chapter, story, author }.
+ *
+ * @param list<int> $writerIds
+ */
+function plannedDraft(TestCase $t, object $cs, array $writerIds = []): object
+{
+    static $n = 0;
+    ++$n;
+    $author = alice($t, ['name' => 'Jardin' . $n, 'email' => 'jardin' . $n . '@example.com']);
+    $story = publicStory('Histoire planifiée ' . $n, $author->id);
+    $chapter = createUnpublishedChapter($t, $story, $author);
+    $planned = planChapter($cs, ['chapter_id' => $chapter->id], $writerIds);
+
+    return (object) compact('planned', 'chapter', 'story', 'author');
+}
+
+/** Publish a planned draft through the ordinary chapter form, as its author. */
+function publishPlannedDraft(TestCase $t, object $draft): TestResponse
+{
+    $t->actingAs($draft->author);
+
+    return updateChapter($t, $draft->story, $draft->chapter->refresh(), ['published' => '1']);
+}
+
+/** The author note of a planned draft's Story chapter, as stored. */
+function plannedNote(object $draft): ?string
+{
+    return DB::table('story_chapters')->where('id', $draft->chapter->id)->value('author_note');
+}
+
+/** Make every `appendChapterCredit()` call throw, the rest of `StoryPublicApi` unchanged. */
+function failChapterCredits(): void
+{
+    $parameters = (new ReflectionClass(StoryPublicApi::class))->getConstructor()->getParameters();
+    $mock = Mockery::mock(StoryPublicApi::class, array_map(fn ($p) => app($p->getType()->getName()), $parameters))->makePartial();
+    $mock->shouldReceive('appendChapterCredit')->andThrow(new RuntimeException('credit failed'));
+    app()->instance(StoryPublicApi::class, $mock);
 }

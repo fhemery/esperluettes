@@ -3,8 +3,10 @@
 declare(strict_types=1);
 
 use App\Domains\Calendar\Private\Activities\CollaborativeStory\Models\PlannedChapter;
+use Illuminate\Database\Events\TransactionBeginning;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event;
 use Tests\TestCase;
 
 uses(TestCase::class, RefreshDatabase::class);
@@ -261,9 +263,15 @@ describe('Planning save', function () {
 
     it('takes the activity lock as the first query of the save', function () {
         $cs = createCollaborativeStory($this);
-        $queries = [];
+        $queries = null;
+        // settle() reads outside any transaction first; the lock must open the save's own one.
+        Event::listen(TransactionBeginning::class, function () use (&$queries) {
+            $queries = [];
+        });
         DB::listen(function ($query) use (&$queries) {
-            $queries[] = $query->sql;
+            if ($queries !== null) {
+                $queries[] = $query->sql;
+            }
         });
 
         savePlanning($cs, ['new-1' => planningRow(now()->addDays(8), now()->addDays(9))]);

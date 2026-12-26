@@ -66,6 +66,7 @@ The Calendar domain emits no domain events.
 - `Auth::UserDeactivated` → SecretGift `RemoveParticipantOnUserRemoved::handle()` — same handler, same rule; deletion and deactivation are treated identically here.
 
 - `Auth::UserDeleted` / `Auth::UserDeactivated` → CollaborativeStory `RemoveParticipantOnUserRemoved::handle()` — deletes the user's sign-ups to every collaborative-story activity.
+- `Story::ChapterPublished` → CollaborativeStory `RecordPlannedChapterPublication::handle()` — for a planned chapter not yet recorded, defers to after commit: sets `published_at`, then adds the mention des plumes once (`credited_at`). Errors are reported, never thrown, so a publication is never undone; `CollaborativeStoryPublicationService::settle()`, run first by every planning save, repairs a missed one.
 
 Subscriptions are wired in `JardinoServiceProvider::registerEventListeners()`, `QuoteContestServiceProvider::registerEventListeners()`, `SecretGiftServiceProvider::registerEventListeners()` and `CollaborativeStoryServiceProvider` via `EventBus`.
 

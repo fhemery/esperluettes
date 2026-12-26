@@ -60,6 +60,10 @@ return [
     ],
 
     'planning' => [
+        'credit' => [
+            'line' => 'Chapitre écrit par :names.',
+            'and' => 'et',
+        ],
         'flash' => [
             'saved' => 'Le planning est enregistré.',
         ],

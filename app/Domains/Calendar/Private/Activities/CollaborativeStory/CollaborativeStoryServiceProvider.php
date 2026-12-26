@@ -6,6 +6,7 @@ namespace App\Domains\Calendar\Private\Activities\CollaborativeStory;
 
 use App\Domains\Auth\Public\Events\UserDeactivated;
 use App\Domains\Auth\Public\Events\UserDeleted;
+use App\Domains\Calendar\Private\Activities\CollaborativeStory\Listeners\RecordPlannedChapterPublication;
 use App\Domains\Calendar\Private\Activities\CollaborativeStory\Listeners\RemoveParticipantOnUserRemoved;
 use App\Domains\Calendar\Private\Activities\CollaborativeStory\Services\CollaborativeStoryConfigService;
 use App\Domains\Calendar\Private\Activities\CollaborativeStory\Observers\GuardCollaborativeActivityDates;
@@ -15,6 +16,7 @@ use App\Domains\Config\Public\Contracts\ConfigParameterDefinition;
 use App\Domains\Config\Public\Contracts\ConfigParameterVisibility;
 use App\Domains\Events\Public\Api\EventBus;
 use App\Domains\Shared\Contracts\ParameterType;
+use App\Domains\Story\Public\Events\ChapterPublished;
 use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\ServiceProvider;
 
@@ -65,6 +67,11 @@ class CollaborativeStoryServiceProvider extends ServiceProvider
         $eventBus->subscribe(
             UserDeactivated::class,
             static fn (UserDeactivated $event) => app(RemoveParticipantOnUserRemoved::class)->handle($event),
+        );
+
+        $eventBus->subscribe(
+            ChapterPublished::class,
+            static fn (ChapterPublished $event) => app(RecordPlannedChapterPublication::class)->handle($event),
         );
     }
 }

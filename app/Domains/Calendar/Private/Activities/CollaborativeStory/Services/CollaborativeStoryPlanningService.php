@@ -34,6 +34,7 @@ class CollaborativeStoryPlanningService
         private readonly ActivityLock $lock,
         private readonly CollaborativeStoryPlanningReader $reader,
         private readonly CollaborativeStoryConfigService $config,
+        private readonly CollaborativeStoryPublicationService $publications,
     ) {}
 
     /**
@@ -45,6 +46,9 @@ class CollaborativeStoryPlanningService
      */
     public function save(int $activityId, array $rows, array $removedIds): void
     {
+        // Repair a missed recording or mention first: published chapters are frozen below.
+        $this->publications->settle($activityId);
+
         DB::transaction(function () use ($activityId, $rows, $removedIds) {
             $activity = $this->lock->lock($activityId) ?? throw new ModelNotFoundException();
 

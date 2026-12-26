@@ -17,6 +17,16 @@ assumption most likely to be reversed, something deliberately left out, what to
 double-check. Newest entry first; 3–8 lines each; never a summary of the
 section you just wrote.
 
+### BUILD phase 6 → next (2026-12-26)
+
+- The mention is built with the app locale (`planning.credit.*`): tests must `setLocale('fr')`.
+- A published chapter without plume keeps `credited_at` null, so each `settle()` replays it
+  (two small locked transactions, nothing written). Phase 8 must not read `credited_at` null
+  as « not published »: use the reader's `isPublished`.
+- The listener resolves the service when the event fires; `failChapterCredits()` (CST helpers)
+  binds a partial `StoryPublicApi` whose `appendChapterCredit()` throws.
+- Not checked on MySQL: the two after-commit transactions under real row locks (§3.2).
+
 ### BUILD phase 5 → next (2026-12-26)
 
 - The planning form is its own `<form>` pushed from the config component, edit page only. New rows
@@ -1131,6 +1141,8 @@ Each is a decision the user may want to reverse — WRAP surfaces them.
 | A28 | If the story account deletes a draft while a plume is writing, the plume's save creates it again, without a warning | DESIGN | Yes |
 | A29 | The draft fingerprint is a hash of the chapter's title, text, note and blocks, not of `updated_at`: a save that changes nothing does not make a co-plume's text stale | BUILD 2 | Yes |
 | A30 | In a draft save the title is only trimmed, as in the ordinary form; a title or text is blank when nothing is left after stripping tags, decoding entities and trimming spaces and U+00A0 | BUILD 2 | Yes |
+| A31 | The mention's alphabetical order ignores case and accents (`Str::ascii`); a plume with no profile left is not named, and with none named no line is added | BUILD 6 | Yes |
+| A32 | `settle()` reads outside any transaction before the planning save's own one, so « the lock is the first statement » holds for the save's transaction, not for the whole call; the Phase 3 test was narrowed to that | BUILD 6 | Yes |
 
 ## 5. Build & verify log
 
@@ -1156,3 +1168,7 @@ results go here too, under their id.
   shared-story refusal in `PlanningService::save()`, config panel warning / locked view;
   `OneStoryRuleTest`, `BaseStoryLockTest`, `ActivityDateGuardTest` pass, gate green.
 - **Phase 5** (2026-12-26): `PUT .../planning` route, `SavePlanningRequest`, `CollaborativeStoryPlanningController`, `_planning-form` / `_planning-row` partials pushed from the config component; `PlanningAdminTest` (14 tests) green; gate see below. Nothing contradicted the plan.
+- **Phase 6** (2026-12-26): `WritersCredit`, `CollaborativeStoryPublicationService` (`record()`,
+  `settle()`), `RecordPlannedChapterPublication` on `ChapterPublished`, `settle()` first in the
+  planning save; the 12 planned tests in `WritersCreditTest` pass; gate green. The Phase 3 test
+  « lock is the first query » now looks inside the save's transaction (A32).
