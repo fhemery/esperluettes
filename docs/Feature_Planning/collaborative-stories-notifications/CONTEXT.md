@@ -38,6 +38,13 @@ section you just wrote.
 - `PlanningService::save()` computes the N1 lines **before** `apply()`: `apply()` updates the very chapter models the dates are compared with.
 - Tests render `display()` in French: set `app()->setLocale('fr')`; `collaborativeNotifications($suffix)` returns recipients, payload and rendered text.
 
+### VERIFY specs → WRAP (2026-12-27)
+
+- Spec: `e2e/tests/features/collaborative-stories-notifications.spec.ts` (delete at WRAP), page object `CollaborativeNotificationsPage`, seeder `E2eCollaborativeStoryNotificationsSeeder` (separate: the activity seeder's test asserts it sends nothing).
+- Covered in the browser: N1 lines + link, N5 (3 reasons) / N6 + admin edit link, moderator sees neither, mobile 375 px wrap (item inside viewport).
+- Pushed back to feature tests (already there): N2, N3, N4, private-story N4, preferences rows, empty state. Not automatable: N2/N3/N4 through real triggers need the clock.
+- The notifications page is wider than a phone viewport because of the layout's decorative bird (not ours); the spec checks the item, not the page.
+
 ### DESIGN+PLAN → BUILD (2026-12-27)
 
 - Riskiest: phase 3 (once only under two runs, no burst at the release, same « sans texte » as publication). Likeliest to be reversed: A16 (writing open told up to 5 minutes late), A18.
