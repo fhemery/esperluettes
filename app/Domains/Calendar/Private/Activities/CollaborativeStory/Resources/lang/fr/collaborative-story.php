@@ -185,4 +185,21 @@ return [
         'registration_ends_before_preview_start' => 'La fin des inscriptions ne peut pas précéder l\'ouverture de l\'activité.',
         'registration_ends_after_activity_end' => 'La fin des inscriptions ne peut pas dépasser la fin de l\'activité.',
     ],
+    'notification' => [
+        'list_and' => ' et ',
+        'planning_changed' => [
+            'name' => 'Le planning d\'une écriture collaborative dont je suis plume a changé',
+            'display' => 'Le planning de « <a href=":activity_url">:activity_name</a> » a changé pour vous.',
+            'line' => [
+                'added' => 'Chapitre :number : vous en êtes plume.',
+                'removed' => 'Chapitre :number : vous n\'en êtes plus plume.',
+                'dates' => 'Chapitre :number : les dates ont changé.',
+                'withdrawn' => 'Ancien chapitre :number : retiré du planning.',
+            ],
+        ],
+        'without_writer' => [
+            'name' => 'Un chapitre d\'une écriture collaborative que j\'ai créée n\'a plus de plume',
+            'display' => 'Le chapitre :numbers de « <a href=":activity_url">:activity_name</a> » n\'a plus de plume.|Les chapitres :numbers de « <a href=":activity_url">:activity_name</a> » n\'ont plus de plume.',
+        ],
+    ],
 ];

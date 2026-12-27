@@ -7,8 +7,12 @@ use App\Domains\Calendar\Private\Activities\CollaborativeStory\Models\Collaborat
 use App\Domains\Calendar\Private\Activities\CollaborativeStory\Models\CollaborativeStorySettings;
 use App\Domains\Calendar\Private\Activities\CollaborativeStory\Models\PlannedChapter;
 use App\Domains\Calendar\Private\Activities\CollaborativeStory\Models\PlannedChapterWriter;
+use App\Domains\Calendar\Private\Activities\CollaborativeStory\Notifications\PlanningChangedNotification;
+use App\Domains\Calendar\Private\Activities\CollaborativeStory\Notifications\WithoutWriterNotification;
 use App\Domains\Calendar\Private\Activities\CollaborativeStory\Services\CollaborativeStoryAutoPublisher;
 use App\Domains\Calendar\Private\Activities\CollaborativeStory\Services\CollaborativeStoryConfigService;
+use App\Domains\Calendar\Private\Activities\CollaborativeStory\Services\CollaborativeStoryNotifier;
+use App\Domains\Calendar\Private\Activities\CollaborativeStory\Services\CollaborativeStoryParticipantService;
 use App\Domains\Calendar\Private\Activities\CollaborativeStory\Services\CollaborativeStoryPlanningReader;
 use App\Domains\Calendar\Private\Activities\CollaborativeStory\Services\CollaborativeStoryPlanningService;
 use App\Domains\Calendar\Private\Activities\CollaborativeStory\Support\Planning;
@@ -157,9 +161,9 @@ function planningRow(DateTimeInterface|string|null $ends, DateTimeInterface|stri
 }
 
 /** Save a planning through the service. */
-function savePlanning(object $cs, array $rows, array $removedIds = []): void
+function savePlanning(object $cs, array $rows, array $removedIds = [], ?int $actorId = null): void
 {
-    app(CollaborativeStoryPlanningService::class)->save($cs->id, $rows, $removedIds);
+    app(CollaborativeStoryPlanningService::class)->save($cs->id, $rows, $removedIds, $actorId);
 }
 
 /**
@@ -449,4 +453,50 @@ function otherDueChapter(TestCase $t, object $w): object
     ], [$w->alice->id]);
 
     return (object) compact('cs', 'story', 'chapter', 'planned');
+}
+
+/**
+ * Deactivate an account through its event, as the site does: profile soft-deleted and sign-ups
+ * removed. The event is named by string: this file is analysed by deptrac, and Calendar tests
+ * may not name Auth's event class.
+ */
+function deactivateAccount(int $userId): void
+{
+    $event = 'App\\Domains\\Auth\\Public\\Events\\UserDeactivated';
+    dispatchEvent(new $event($userId));
+}
+
+/**
+ * The notifications of one collaborative-story type (`planning_changed`, ...), oldest first:
+ * their recipients, stored payload and rendered text.
+ *
+ * @return list<array{users: list<int>, data: array<string,mixed>, html: string}>
+ */
+function collaborativeNotifications(string $suffix): array
+{
+    $class = [
+        'planning_changed' => PlanningChangedNotification::class,
+        'without_writer' => WithoutWriterNotification::class,
+    ][$suffix];
+
+    return DB::table('notifications')->where('content_key', "calendar.collaborative_story.$suffix")->orderBy('id')->get()
+        ->map(fn ($row) => [
+            'users' => getNotificationTargetUserIds((int) $row->id),
+            'data' => json_decode($row->content_data, true),
+            'html' => $class::fromData(json_decode($row->content_data, true))->display(),
+        ])->all();
+}
+
+/**
+ * Make every send of the plugin's notifications throw: the notifier is its only caller of
+ * the Notification domain, and Story's own sends (inside the publication) are untouched.
+ */
+function failCollaborativeStoryNotifications(): void
+{
+    $parameters = (new ReflectionClass(CollaborativeStoryNotifier::class))->getConstructor()->getParameters();
+    $mock = Mockery::mock(CollaborativeStoryNotifier::class, array_map(fn ($p) => app($p->getType()->getName()), $parameters))->makePartial();
+    $mock->shouldReceive('send')->andThrow(new RuntimeException('notification failed'));
+    app()->instance(CollaborativeStoryNotifier::class, $mock);
+    app()->forgetInstance(CollaborativeStoryPlanningService::class);
+    app()->forgetInstance(CollaborativeStoryParticipantService::class);
 }

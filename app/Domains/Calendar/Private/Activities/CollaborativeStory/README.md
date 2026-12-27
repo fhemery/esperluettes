@@ -7,7 +7,7 @@ writing deadline, publication date); each plume writes their chapter
 from the activity page; a chapter is published by itself at its planned date
 (or by the story account by hand from the usual chapter form) and the plumes
 are credited in the author note.
-Not built: notifications to plumes and gestionnaires (see Not done below).
+Notifications: planning changes and chapters left without plume are built (see Notifications); the others are not yet (see Not done below).
 
 This is a Calendar activity plugin; the generic parts are in the
 [Calendar README](../../../README.md).
@@ -110,6 +110,13 @@ earlier), then `CollaborativeStoryAutoPublisher::publishDue()`; each call has it
 - **A form left open:** a chapter form opened before the publication and saved after it,
   without ticking « publié », withdraws the chapter; it is not republished automatically.
 
+## Notifications
+
+Group `calendar`, types `calendar.collaborative_story.*`. Everything goes through `CollaborativeStoryNotifier`, the plugin's only caller of `NotificationPublicApi`, and only after the transaction of the action commits (`afterCommit()`): a failed send is reported and lost, the save, withdrawal or deactivation stays done. Nobody is told of their own action; recipients must have a public profile, `user-confirmed` and one of the activity's roles. A notification carries chapter numbers and the activity, never text, note or availability.
+
+- **`planning_changed` (N1)** to each plume affected by a planning save: one notification per person and save, one line per chapter (added, taken off, dates changed, chapter removed). Not in draft.
+- **`without_writer` (N6)** to the creator of the activity (`created_by_user_id`, only while moderator, admin or tech-admin; otherwise nobody) when a withdrawal, deactivation or deletion leaves unpublished chapters with no plume. Only in preview or active; shown in the preferences to staff only.
+
 ## Tables
 
 `calendar_collaborative_story_settings` (one row per activity: deadline,
@@ -123,7 +130,7 @@ or `stories`. « Has a text » is never stored: it is read from Story each time.
 
 ## Not done (next tasks)
 
-- Notifications to plumes and gestionnaires, and reminders.
+- Notifications of a text saved, a chapter published, writing open and a chapter held; reminders.
 - Not run on MySQL under real concurrency: two parallel first saves, and the two
   after-commit transactions of the mention (SQLite ignores row locks; tests prove
   the outcome and the query order only).

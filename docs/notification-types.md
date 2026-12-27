@@ -100,6 +100,8 @@ Generated at: 2026-11-01T12:02:56+00:00 (`locale`: `fr`)
 | `calendar.quote_contest.submissions_closing` | `App\Domains\Calendar\Private\Activities\QuoteContest\Notifications\SubmissionsClosingNotification` | Les soumissions d'un concours de citations ferment bientôt | `activity_name`, `activity_slug` | no | no | all authenticated users |
 | `calendar.quote_contest.votes_open` | `App\Domains\Calendar\Private\Activities\QuoteContest\Notifications\VotesOpenNotification` | Les votes d'un concours de citations sont ouverts | `activity_name`, `activity_slug` | no | no | all authenticated users |
 | `calendar.quote_contest.votes_closing` | `App\Domains\Calendar\Private\Activities\QuoteContest\Notifications\VotesClosingNotification` | Les votes d'un concours de citations ferment bientôt | `activity_name`, `activity_slug` | no | no | all authenticated users |
+| `calendar.collaborative_story.planning_changed` | `App\Domains\Calendar\Private\Activities\CollaborativeStory\Notifications\PlanningChangedNotification` | Le planning d'une écriture collaborative dont je suis plume a changé | `activity_name`, `activity_slug`, `changes` | no | no | all authenticated users |
+| `calendar.collaborative_story.without_writer` | `App\Domains\Calendar\Private\Activities\CollaborativeStory\Notifications\WithoutWriterNotification` | Un chapitre d'une écriture collaborative que j'ai créée n'a plus de plume | `activity_name`, `activity_id`, `numbers` | no | no | moderator, admin, tech-admin |
 
 ## Delivery channels
 

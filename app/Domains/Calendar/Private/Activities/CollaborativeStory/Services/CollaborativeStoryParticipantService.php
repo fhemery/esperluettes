@@ -6,6 +6,7 @@ namespace App\Domains\Calendar\Private\Activities\CollaborativeStory\Services;
 
 use App\Domains\Calendar\Private\Activities\CollaborativeStory\Models\CollaborativeStoryParticipant;
 use App\Domains\Calendar\Private\Activities\CollaborativeStory\Support\ActivityLock;
+use App\Domains\Calendar\Private\Models\Activity;
 use App\Domains\Shared\Contracts\ProfilePublicApi;
 use App\Domains\Shared\Dto\ProfileDto;
 use Illuminate\Support\Carbon;
@@ -21,6 +22,7 @@ class CollaborativeStoryParticipantService
         private readonly ProfilePublicApi $profiles,
         private readonly CollaborativeStoryPlanningService $planning,
         private readonly ActivityLock $lock,
+        private readonly CollaborativeStoryNotifier $notifier,
     ) {}
 
     public function participantFor(int $activityId, int $userId): ?CollaborativeStoryParticipant
@@ -55,13 +57,21 @@ class CollaborativeStoryParticipantService
         DB::transaction(function () use ($activityId, $userId) {
             $activity = $this->lock->lock($activityId);
             if ($activity !== null) {
-                $this->planning->releaseWriter($activity, $userId);
+                $this->tellCreator($activity, $this->planning->releaseWriter($activity, $userId), $userId);
             }
             CollaborativeStoryParticipant::query()
                 ->where('activity_id', $activityId)
                 ->where('user_id', $userId)
                 ->delete();
         });
+    }
+
+    /** N6, once the departure is committed. @param list<int> $numbers */
+    private function tellCreator(Activity $activity, array $numbers, int $departedId): void
+    {
+        if ($numbers !== []) {
+            $this->notifier->afterCommit(fn () => $this->notifier->withoutWriter($activity, $numbers, $departedId));
+        }
     }
 
     /**
@@ -114,7 +124,7 @@ class CollaborativeStoryParticipantService
             foreach ($activityIds as $id) {
                 $activity = $this->lock->lock($id);
                 if ($activity !== null) {
-                    $this->planning->releaseWriter($activity, $userId);
+                    $this->tellCreator($activity, $this->planning->releaseWriter($activity, $userId), $userId);
                 }
             }
             CollaborativeStoryParticipant::query()->where('user_id', $userId)->delete();

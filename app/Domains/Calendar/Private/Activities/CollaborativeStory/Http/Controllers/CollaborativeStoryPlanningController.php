@@ -9,6 +9,7 @@ use App\Domains\Calendar\Private\Activities\CollaborativeStory\Http\Requests\Sav
 use App\Domains\Calendar\Private\Activities\CollaborativeStory\Services\CollaborativeStoryPlanningService;
 use App\Domains\Calendar\Private\Models\Activity;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Support\Facades\Auth;
 
 /** The planning form of the edit page. The rules, and the lock, are the service's. */
 class CollaborativeStoryPlanningController
@@ -22,7 +23,7 @@ class CollaborativeStoryPlanningController
         }
 
         $data = $request->validated();
-        $this->planning->save($activity->id, $data['chapters'] ?? [], $data['removed'] ?? []);
+        $this->planning->save($activity->id, $data['chapters'] ?? [], $data['removed'] ?? [], (int) Auth::id());
 
         return redirect()->route('calendar.admin.activities.edit', $activity->id)
             ->with('success', __('collaborative-story::collaborative-story.planning.flash.saved'));

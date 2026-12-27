@@ -53,6 +53,8 @@
 
 **`automatic_after` is written by its migration only and compared in SQL.** It keeps the publication dates already past at the release manual. It is not fillable, and `CollaborativeStoryAutoPublisher` never tests it on a loaded model: before the migration such a model reads `null`, « automatic », and would publish everything.
 
+**Collaborative-story notifications are sent by `CollaborativeStoryNotifier` only, through `afterCommit()`, never inside a business transaction.** A send inside the planning, withdrawal or publication transaction would let a failed notification undo the action (or leak one that rolls back). Planning changes capture their lines before `apply()`, which overwrites the stored dates.
+
 **One unfinished collaborative activity per story, and the base story is locked from the first saved text** (`writing_started_at`). The rules live in `CollaborativeStoryConfigService::saveSettings()` and `PlanningService::save()`, not in validation rules.
 
 **A plume's draft goes to its plumes and nobody else.** `PlannedChapterView` has no field for a draft's title or text; only `WritingPanel` (built by `panelFor()` for a current plume) and the typed-text partial (old input, passed through Purifier) carry text. Story and owner always come from the settings row; the draft is never reachable at the chapter's normal address (404).

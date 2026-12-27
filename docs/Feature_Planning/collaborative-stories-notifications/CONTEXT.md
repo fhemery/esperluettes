@@ -17,6 +17,12 @@ assumption most likely to be reversed, something deliberately left out, what to
 double-check. Newest entry first; 3–8 lines each; never a summary of the
 section you just wrote.
 
+### BUILD phase 1 → phase 2
+
+- `CollaborativeStoryNotifier` has only the three dependencies it uses (`NotificationPublicApi`, `ProfilePublicApi`, `AuthPublicApi`); add `StoryPublicApi` and `ActivityLock` when N3/N4 need them. Its `holding()` helper decides recipients from roles; a deactivated account is recognised by its soft-deleted profile (Profile's listener), not by `users.is_active` — tests use `deactivateAccount()`.
+- `PlanningService::save()` computes the N1 lines **before** `apply()`: `apply()` updates the very chapter models the dates are compared with.
+- Tests render `display()` in French: set `app()->setLocale('fr')`; `collaborativeNotifications($suffix)` returns recipients, payload and rendered text.
+
 ### DESIGN+PLAN → BUILD (2026-12-27)
 
 - Riskiest: phase 3 (once only under two runs, no burst at the release, same « sans texte » as publication). Likeliest to be reversed: A16 (writing open told up to 5 minutes late), A18.
@@ -343,7 +349,7 @@ None was blocking.
 
 | # | Phase | Size | Depends on | Status |
 |---|-------|------|------------|--------|
-| 1 | Notifier, planning changes and chapters left without plume (N1, N6) | M | — | TODO |
+| 1 | Notifier, planning changes and chapters left without plume (N1, N6) | M | — | DONE |
 | 2 | Co-plume save and chapter published (N3, N4) | M | 1 | TODO |
 | 3 | Writing open and held chapter, sent by the command (N2, N5) — **risky** | M | 1, 2 | TODO |
 
@@ -583,4 +589,4 @@ One line per phase or checkpoint as it lands (commit sha, gate result,
 anything that contradicted the plan), then VERIFY's result block. Checkpoint
 results go here too, under their id.
 
-_Not written yet._
+- Phase 1 (N1, N6): `PlanningChangedNotification`, `WithoutWriterNotification`, `CollaborativeStoryNotifier`; planning save, `leave()` and `removeUser()` send after commit. Gate green.
