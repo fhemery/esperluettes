@@ -7,7 +7,7 @@ writing deadline, publication date); each plume writes their chapter
 from the activity page; a chapter is published by itself at its planned date
 (or by the story account by hand from the usual chapter form) and the plumes
 are credited in the author note.
-Notifications: planning changes and chapters left without plume are built (see Notifications); the others are not yet (see Not done below).
+Notifications: planning changes, chapters left without plume, a text saved and a chapter published are built (see Notifications); the others are not yet (see Not done below).
 
 This is a Calendar activity plugin; the generic parts are in the
 [Calendar README](../../../README.md).
@@ -115,22 +115,25 @@ earlier), then `CollaborativeStoryAutoPublisher::publishDue()`; each call has it
 Group `calendar`, types `calendar.collaborative_story.*`. Everything goes through `CollaborativeStoryNotifier`, the plugin's only caller of `NotificationPublicApi`, and only after the transaction of the action commits (`afterCommit()`): a failed send is reported and lost, the save, withdrawal or deactivation stays done. Nobody is told of their own action; recipients must have a public profile, `user-confirmed` and one of the activity's roles. A notification carries chapter numbers and the activity, never text, note or availability.
 
 - **`planning_changed` (N1)** to each plume affected by a planning save: one notification per person and save, one line per chapter (added, taken off, dates changed, chapter removed). Not in draft.
+- **`text_saved` (N3)** to the other plumes of a chapter when a plume's save changes the title, text or note. Each plume has their own 3-hour window from their last N3 (`chapter_writers.text_notified_at`, claimed in the transaction of the send, under the activity lock; silent saves do not extend it). Co-plumes who are authors of the base story get none (Story tells them). The pseudonym is escaped; no title, text or note is stored.
+- **`chapter_published` (N4)** to the plumes assigned at a chapter's first publication (by the command, by hand or by Story's schedule), once, sent before the mention is added. Authors of the story get none. A plume who cannot read the story gets no title and no chapter link; an archived activity is not linked. Nothing for a publication up to the mise en service (`settings.notifications_after`, compared in SQL), in draft, or if the chapter is already withdrawn.
 - **`without_writer` (N6)** to the creator of the activity (`created_by_user_id`, only while moderator, admin or tech-admin; otherwise nobody) when a withdrawal, deactivation or deletion leaves unpublished chapters with no plume. Only in preview or active; shown in the preferences to staff only.
 
 ## Tables
 
 `calendar_collaborative_story_settings` (one row per activity: deadline,
-`base_story_id`, `base_story_owner_id`, `writing_started_at`, `automatic_after`),
+`base_story_id`, `base_story_owner_id`, `writing_started_at`, `automatic_after`,
+`notifications_after`),
 `calendar_collaborative_story_participants` (unique on activity and user),
 `calendar_collaborative_story_chapters` (planned chapters: `position` only grows,
 « Chapitre N » is the rank; `writing_ends_at`, `publishes_at`, `chapter_id` into
 Story, `published_at` and `credited_at` set once) and
-`calendar_collaborative_story_chapter_writers` (plumes). No foreign key to `users`
+`calendar_collaborative_story_chapter_writers` (plumes; `text_notified_at`). No foreign key to `users`
 or `stories`. « Has a text » is never stored: it is read from Story each time.
 
 ## Not done (next tasks)
 
-- Notifications of a text saved, a chapter published, writing open and a chapter held; reminders.
+- Notifications of writing open and a chapter held; reminders.
 - Not run on MySQL under real concurrency: two parallel first saves, and the two
   after-commit transactions of the mention (SQLite ignores row locks; tests prove
   the outcome and the query order only).

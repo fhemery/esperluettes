@@ -197,6 +197,15 @@ return [
                 'withdrawn' => 'Ancien chapitre :number : retiré du planning.',
             ],
         ],
+        'text_saved' => [
+            'name' => 'Un autre plume d\'un chapitre d\'une écriture collaborative a enregistré le texte',
+            'display' => ':writer_name a enregistré le texte du chapitre :number de « <a href=":activity_url">:activity_name</a> », que vous écrivez ensemble.',
+        ],
+        'chapter_published' => [
+            'name' => 'Un chapitre d\'une écriture collaborative dont je suis plume est publié',
+            'display' => 'Le chapitre :number de « :activity », dont vous êtes plume, est publié : « <a href=":chapter_url">:chapter_title</a> ».',
+            'display_no_title' => 'Le chapitre :number de « :activity », dont vous êtes plume, est publié.',
+        ],
         'without_writer' => [
             'name' => 'Un chapitre d\'une écriture collaborative que j\'ai créée n\'a plus de plume',
             'display' => 'Le chapitre :numbers de « <a href=":activity_url">:activity_name</a> » n\'a plus de plume.|Les chapitres :numbers de « <a href=":activity_url">:activity_name</a> » n\'ont plus de plume.',

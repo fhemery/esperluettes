@@ -7,12 +7,17 @@ use App\Domains\Calendar\Private\Activities\CollaborativeStory\Models\Collaborat
 use App\Domains\Calendar\Private\Activities\CollaborativeStory\Models\CollaborativeStorySettings;
 use App\Domains\Calendar\Private\Activities\CollaborativeStory\Models\PlannedChapter;
 use App\Domains\Calendar\Private\Activities\CollaborativeStory\Models\PlannedChapterWriter;
+use App\Domains\Calendar\Private\Activities\CollaborativeStory\Notifications\PlannedChapterPublishedNotification;
 use App\Domains\Calendar\Private\Activities\CollaborativeStory\Notifications\PlanningChangedNotification;
+use App\Domains\Calendar\Private\Activities\CollaborativeStory\Notifications\TextSavedNotification;
 use App\Domains\Calendar\Private\Activities\CollaborativeStory\Notifications\WithoutWriterNotification;
 use App\Domains\Calendar\Private\Activities\CollaborativeStory\Services\CollaborativeStoryAutoPublisher;
 use App\Domains\Calendar\Private\Activities\CollaborativeStory\Services\CollaborativeStoryConfigService;
 use App\Domains\Calendar\Private\Activities\CollaborativeStory\Services\CollaborativeStoryNotifier;
+use App\Domains\Calendar\Private\Activities\CollaborativeStory\Listeners\RecordPlannedChapterPublication;
 use App\Domains\Calendar\Private\Activities\CollaborativeStory\Services\CollaborativeStoryParticipantService;
+use App\Domains\Calendar\Private\Activities\CollaborativeStory\Services\CollaborativeStoryPublicationService;
+use App\Domains\Calendar\Private\Activities\CollaborativeStory\Services\CollaborativeStoryWritingService;
 use App\Domains\Calendar\Private\Activities\CollaborativeStory\Services\CollaborativeStoryPlanningReader;
 use App\Domains\Calendar\Private\Activities\CollaborativeStory\Services\CollaborativeStoryPlanningService;
 use App\Domains\Calendar\Private\Activities\CollaborativeStory\Support\Planning;
@@ -477,6 +482,8 @@ function collaborativeNotifications(string $suffix): array
     $class = [
         'planning_changed' => PlanningChangedNotification::class,
         'without_writer' => WithoutWriterNotification::class,
+        'text_saved' => TextSavedNotification::class,
+        'chapter_published' => PlannedChapterPublishedNotification::class,
     ][$suffix];
 
     return DB::table('notifications')->where('content_key', "calendar.collaborative_story.$suffix")->orderBy('id')->get()
@@ -499,4 +506,21 @@ function failCollaborativeStoryNotifications(): void
     app()->instance(CollaborativeStoryNotifier::class, $mock);
     app()->forgetInstance(CollaborativeStoryPlanningService::class);
     app()->forgetInstance(CollaborativeStoryParticipantService::class);
+    app()->forgetInstance(CollaborativeStoryWritingService::class);
+    app()->forgetInstance(CollaborativeStoryPublicationService::class);
+    app()->forgetInstance(RecordPlannedChapterPublication::class);
+}
+
+/** The migration that records the mise en service of the notifications. */
+function notificationMomentsMigration(): object
+{
+    return require base_path('app/Domains/Calendar/Private/Activities/CollaborativeStory/Database/Migrations/2026_12_30_100000_add_notification_moments_to_calendar_collaborative_story_tables.php');
+}
+
+/** Run the mise en service again, as on a database holding the current activities. */
+function releaseCollaborativeStoryNotifications(): void
+{
+    $migration = notificationMomentsMigration();
+    $migration->down();
+    $migration->up();
 }

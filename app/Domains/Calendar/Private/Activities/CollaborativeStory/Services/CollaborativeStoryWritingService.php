@@ -39,6 +39,7 @@ class CollaborativeStoryWritingService
         private readonly CollaborativeStoryConfigService $config,
         private readonly StoryPublicApi $stories,
         private readonly ProfilePublicApi $profiles,
+        private readonly CollaborativeStoryNotifier $notifier,
     ) {}
 
     /** Null when `$userId` may write the planned chapter now. `NotAssigned` is checked first. */
@@ -174,6 +175,10 @@ class CollaborativeStoryWritingService
             }
             if ($settings->writing_started_at === null) {
                 $settings->update(['writing_started_at' => Carbon::now()]);
+            }
+
+            if ($chapterId === null || $draft->fingerprint !== $baseFingerprint) {
+                $this->notifier->afterCommit(fn () => $this->notifier->textSaved($activity->id, $plannedChapterId, $userId));
             }
 
             return $draft;

@@ -53,6 +53,8 @@
 
 **`automatic_after` is written by its migration only and compared in SQL.** It keeps the publication dates already past at the release manual. It is not fillable, and `CollaborativeStoryAutoPublisher` never tests it on a loaded model: before the migration such a model reads `null`, « automatic », and would publish everything.
 
+**`notifications_after` is written by its migration only and compared in SQL**, like `automatic_after`: it keeps what was published before the release from being notified late. Not fillable; `text_notified_at` on the plume rows is written only by `CollaborativeStoryNotifier::textSaved()`.
+
 **Collaborative-story notifications are sent by `CollaborativeStoryNotifier` only, through `afterCommit()`, never inside a business transaction.** A send inside the planning, withdrawal or publication transaction would let a failed notification undo the action (or leak one that rolls back). Planning changes capture their lines before `apply()`, which overwrites the stored dates.
 
 **One unfinished collaborative activity per story, and the base story is locked from the first saved text** (`writing_started_at`). The rules live in `CollaborativeStoryConfigService::saveSettings()` and `PlanningService::save()`, not in validation rules.

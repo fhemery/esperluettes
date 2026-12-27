@@ -17,6 +17,12 @@ assumption most likely to be reversed, something deliberately left out, what to
 double-check. Newest entry first; 3–8 lines each; never a summary of the
 section you just wrote.
 
+### BUILD phase 2 → phase 3
+
+- `CollaborativeStoryNotifier` now also takes `StoryPublicApi` and `ActivityLock`; `WritingService` and `PublicationService` take the notifier, so `failCollaborativeStoryNotifications()` also forgets them. A route caches its controller across requests of one test: to retry after a failing mock, call the (fresh) notifier directly.
+- N3/N4 deviation: none. One N4 notification carries all readers, a second all non-readers (empty title and slugs); tests count notifications, not recipients. `releaseCollaborativeStoryNotifications()` re-runs the migration; `notifications_after` is only read in SQL.
+- Phase 3 adds `opening_notified_at` and `held_notified_for` in its own migration (after `2026_12_30_100000`); `collaborativeNotifications()` maps only the four types built so far.
+
 ### BUILD phase 1 → phase 2
 
 - `CollaborativeStoryNotifier` has only the three dependencies it uses (`NotificationPublicApi`, `ProfilePublicApi`, `AuthPublicApi`); add `StoryPublicApi` and `ActivityLock` when N3/N4 need them. Its `holding()` helper decides recipients from roles; a deactivated account is recognised by its soft-deleted profile (Profile's listener), not by `users.is_active` — tests use `deactivateAccount()`.
@@ -350,7 +356,7 @@ None was blocking.
 | # | Phase | Size | Depends on | Status |
 |---|-------|------|------------|--------|
 | 1 | Notifier, planning changes and chapters left without plume (N1, N6) | M | — | DONE |
-| 2 | Co-plume save and chapter published (N3, N4) | M | 1 | TODO |
+| 2 | Co-plume save and chapter published (N3, N4) | M | 1 | DONE |
 | 3 | Writing open and held chapter, sent by the command (N2, N5) — **risky** | M | 1, 2 | TODO |
 
 S ≈ half a day, M ≈ 1–2 days, anything larger is split. Status: `TODO` ·
@@ -590,3 +596,4 @@ anything that contradicted the plan), then VERIFY's result block. Checkpoint
 results go here too, under their id.
 
 - Phase 1 (N1, N6): `PlanningChangedNotification`, `WithoutWriterNotification`, `CollaborativeStoryNotifier`; planning save, `leave()` and `removeUser()` send after commit. Gate green.
+- Phase 2 (N3, N4): `TextSavedNotification`, `PlannedChapterPublishedNotification`, `notifications_after` and `text_notified_at` migration; `textSaved()` and `chapterPublished()` registered through `afterCommit()` from the writing save and `record()`. Gate green.

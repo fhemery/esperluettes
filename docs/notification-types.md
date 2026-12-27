@@ -2,7 +2,7 @@
 
 > **Auto-generated** by `php artisan notifications:export-types-doc`. Do not edit by hand.
 
-Generated at: 2026-11-01T12:02:56+00:00 (`locale`: `fr`)
+Generated at: 2026-12-27T10:31:34+00:00 (`locale`: `fr`)
 
 ## Group: Commentaires (`comments`)
 
@@ -101,6 +101,8 @@ Generated at: 2026-11-01T12:02:56+00:00 (`locale`: `fr`)
 | `calendar.quote_contest.votes_open` | `App\Domains\Calendar\Private\Activities\QuoteContest\Notifications\VotesOpenNotification` | Les votes d'un concours de citations sont ouverts | `activity_name`, `activity_slug` | no | no | all authenticated users |
 | `calendar.quote_contest.votes_closing` | `App\Domains\Calendar\Private\Activities\QuoteContest\Notifications\VotesClosingNotification` | Les votes d'un concours de citations ferment bientôt | `activity_name`, `activity_slug` | no | no | all authenticated users |
 | `calendar.collaborative_story.planning_changed` | `App\Domains\Calendar\Private\Activities\CollaborativeStory\Notifications\PlanningChangedNotification` | Le planning d'une écriture collaborative dont je suis plume a changé | `activity_name`, `activity_slug`, `changes` | no | no | all authenticated users |
+| `calendar.collaborative_story.text_saved` | `App\Domains\Calendar\Private\Activities\CollaborativeStory\Notifications\TextSavedNotification` | Un autre plume d'un chapitre d'une écriture collaborative a enregistré le texte | `activity_name`, `activity_slug`, `number`, `writer_name` | no | no | all authenticated users |
+| `calendar.collaborative_story.chapter_published` | `App\Domains\Calendar\Private\Activities\CollaborativeStory\Notifications\PlannedChapterPublishedNotification` | Un chapitre d'une écriture collaborative dont je suis plume est publié | `activity_name`, `activity_slug`, `number`, `chapter_title`, `story_slug`, `chapter_slug` | no | no | all authenticated users |
 | `calendar.collaborative_story.without_writer` | `App\Domains\Calendar\Private\Activities\CollaborativeStory\Notifications\WithoutWriterNotification` | Un chapitre d'une écriture collaborative que j'ai créée n'a plus de plume | `activity_name`, `activity_id`, `numbers` | no | no | moderator, admin, tech-admin |
 
 ## Delivery channels

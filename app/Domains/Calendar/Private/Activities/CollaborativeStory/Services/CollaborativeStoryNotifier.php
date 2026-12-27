@@ -6,15 +6,23 @@ namespace App\Domains\Calendar\Private\Activities\CollaborativeStory\Services;
 
 use App\Domains\Auth\Public\Api\AuthPublicApi;
 use App\Domains\Auth\Public\Api\Roles;
+use App\Domains\Calendar\Private\Activities\CollaborativeStory\Models\PlannedChapter;
+use App\Domains\Calendar\Private\Activities\CollaborativeStory\Models\PlannedChapterWriter;
+use App\Domains\Calendar\Private\Activities\CollaborativeStory\Notifications\PlannedChapterPublishedNotification;
 use App\Domains\Calendar\Private\Activities\CollaborativeStory\Notifications\PlanningChangedNotification;
+use App\Domains\Calendar\Private\Activities\CollaborativeStory\Notifications\TextSavedNotification;
 use App\Domains\Calendar\Private\Activities\CollaborativeStory\Notifications\WithoutWriterNotification;
+use App\Domains\Calendar\Private\Activities\CollaborativeStory\Support\ActivityLock;
 use App\Domains\Calendar\Private\Models\Activity;
 use App\Domains\Calendar\Public\Contracts\ActivityState;
 use App\Domains\Notification\Public\Api\NotificationPublicApi;
 use App\Domains\Notification\Public\Contracts\NotificationContent;
 use App\Domains\Shared\Contracts\ProfilePublicApi;
+use App\Domains\Story\Public\Api\StoryPublicApi;
 use Closure;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use RuntimeException;
 use Throwable;
 
 /**
@@ -30,6 +38,8 @@ class CollaborativeStoryNotifier
         private readonly NotificationPublicApi $notifications,
         private readonly ProfilePublicApi $profiles,
         private readonly AuthPublicApi $auth,
+        private readonly StoryPublicApi $stories,
+        private readonly ActivityLock $lock,
     ) {}
 
     /** Runs $send once the current transaction commits (now when there is none); reports what it throws. */
@@ -121,6 +131,112 @@ class CollaborativeStoryNotifier
         }
 
         $this->send([$creator], new WithoutWriterNotification($activity->name, $activity->id, $numbers));
+    }
+
+    /**
+     * N3. Own transaction, the activity lock first. The saver's stamp is claimed in the same
+     * transaction as the send: a failed send rolls it back.
+     */
+    public function textSaved(int $activityId, int $plannedChapterId, int $userId): void
+    {
+        DB::transaction(function () use ($activityId, $plannedChapterId, $userId) {
+            $activity = $this->lock->lock($activityId);
+            $planned = $activity === null ? null : PlannedChapter::query()->whereKey($plannedChapterId)->where('activity_id', $activityId)->first();
+            if ($activity === null || $planned === null) {
+                return;
+            }
+
+            $others = PlannedChapterWriter::query()
+                ->where('planned_chapter_id', $plannedChapterId)
+                ->where('user_id', '!=', $userId)
+                ->pluck('user_id')->map(fn ($id) => (int) $id)->all();
+            $others = array_values(array_diff($others, $this->baseStoryAuthors($activityId)));
+            $recipients = $this->plumes($activity, $others);
+            if ($recipients === []) {
+                return;
+            }
+
+            $claimed = PlannedChapterWriter::query()
+                ->where('planned_chapter_id', $plannedChapterId)
+                ->where('user_id', $userId)
+                ->where(fn ($q) => $q->whereNull('text_notified_at')->orWhere('text_notified_at', '<=', Carbon::now()->subHours(3)))
+                ->update(['text_notified_at' => Carbon::now()]);
+            if ($claimed === 0) {
+                return;
+            }
+
+            $name = ($this->profiles->getPublicProfiles([$userId])[$userId] ?? null)?->display_name;
+            if ($name === null) {
+                throw new RuntimeException('The saving plume has no public profile.');
+            }
+
+            $this->send(
+                $recipients,
+                new TextSavedNotification($activity->name, $activity->slug, $this->numberOf($planned), (string) $name),
+                $userId,
+            );
+        });
+    }
+
+    /** N4. */
+    public function chapterPublished(int $plannedChapterId): void
+    {
+        $planned = PlannedChapter::query()->find($plannedChapterId);
+        $activity = $planned === null ? null : Activity::query()->find($planned->activity_id);
+        if ($planned === null || $activity === null || $planned->published_at === null || $planned->chapter_id === null
+            || $activity->state === ActivityState::DRAFT) {
+            return;
+        }
+
+        // In SQL only, like `automatic_after`: a model loaded before the migration would read null.
+        $released = DB::table('calendar_collaborative_story_settings')
+            ->where('activity_id', $activity->id)
+            ->where(fn ($q) => $q->whereNull('notifications_after')->orWhere('notifications_after', '<', $planned->published_at))
+            ->exists();
+        if (! $released) {
+            return;
+        }
+
+        $chapterId = (int) $planned->chapter_id;
+        $chapter = $this->stories->getChaptersByIds([$chapterId])[$chapterId] ?? null;
+        $storyId = $this->stories->getStoryIdByChapterId($chapterId);
+        if ($chapter === null || $chapter->status !== 'published' || $storyId === null) {
+            return;
+        }
+
+        $writerIds = $planned->writers()->pluck('user_id')->map(fn ($id) => (int) $id)->all();
+        $recipients = $this->plumes($activity, array_values(array_diff($writerIds, $this->stories->getAuthorIds($storyId))));
+        if ($recipients === []) {
+            return;
+        }
+
+        $story = $this->stories->getStory($storyId);
+        $readers = $story === null ? [] : array_map('intval', $this->stories->filterUsersWithAccessToStory($recipients, $storyId));
+        $slug = $activity->state === ActivityState::ARCHIVED ? '' : $activity->slug;
+        $number = $this->numberOf($planned);
+
+        $this->send(
+            array_values(array_intersect($recipients, $readers)),
+            new PlannedChapterPublishedNotification($activity->name, $slug, $number, $chapter->title, $story?->slug ?? '', $chapter->slug),
+        );
+        $this->send(
+            array_values(array_diff($recipients, $readers)),
+            new PlannedChapterPublishedNotification($activity->name, $slug, $number, '', '', ''),
+        );
+    }
+
+    /** @return list<int> */
+    private function baseStoryAuthors(int $activityId): array
+    {
+        $storyId = DB::table('calendar_collaborative_story_settings')->where('activity_id', $activityId)->value('base_story_id');
+
+        return $storyId === null ? [] : array_map('intval', $this->stories->getAuthorIds((int) $storyId));
+    }
+
+    /** « Chapitre n »: the rank of the planned chapter in its activity. */
+    private function numberOf(PlannedChapter $planned): int
+    {
+        return PlannedChapter::query()->where('activity_id', $planned->activity_id)->where('position', '<=', $planned->position)->count();
     }
 
     /**

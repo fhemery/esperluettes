@@ -7,7 +7,9 @@ namespace App\Domains\Calendar\Private\Activities\CollaborativeStory;
 use App\Domains\Auth\Public\Events\UserDeactivated;
 use App\Domains\Auth\Public\Events\UserDeleted;
 use App\Domains\Auth\Public\Api\Roles;
+use App\Domains\Calendar\Private\Activities\CollaborativeStory\Notifications\PlannedChapterPublishedNotification;
 use App\Domains\Calendar\Private\Activities\CollaborativeStory\Notifications\PlanningChangedNotification;
+use App\Domains\Calendar\Private\Activities\CollaborativeStory\Notifications\TextSavedNotification;
 use App\Domains\Calendar\Private\Activities\CollaborativeStory\Notifications\WithoutWriterNotification;
 use App\Domains\Notification\Public\Services\NotificationFactory;
 use App\Domains\Calendar\Private\Activities\CollaborativeStory\Console\PublishCollaborativeChaptersCommand;
@@ -78,6 +80,20 @@ class CollaborativeStoryServiceProvider extends ServiceProvider
             class: PlanningChangedNotification::class,
             groupId: 'calendar',
             nameKey: $lang . 'planning_changed.name',
+        );
+
+        $factory->register(
+            type: TextSavedNotification::type(),
+            class: TextSavedNotification::class,
+            groupId: 'calendar',
+            nameKey: $lang . 'text_saved.name',
+        );
+
+        $factory->register(
+            type: PlannedChapterPublishedNotification::type(),
+            class: PlannedChapterPublishedNotification::class,
+            groupId: 'calendar',
+            nameKey: $lang . 'chapter_published.name',
         );
 
         $factory->register(
