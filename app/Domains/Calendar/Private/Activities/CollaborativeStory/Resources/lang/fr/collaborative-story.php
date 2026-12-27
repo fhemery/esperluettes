@@ -197,6 +197,19 @@ return [
                 'withdrawn' => 'Ancien chapitre :number : retiré du planning.',
             ],
         ],
+        'writing_open' => [
+            'name' => 'Je peux écrire un chapitre d\'une écriture collaborative dont je suis plume',
+            'display' => 'Vous pouvez écrire le chapitre :number de « <a href=":activity_url">:activity_name</a> ».',
+        ],
+        'chapter_held' => [
+            'name' => 'Un chapitre d\'une écriture collaborative que j\'ai créée n\'a pas été publié à sa date',
+            'display' => 'Le chapitre :number de « <a href=":activity_url">:activity_name</a> » n\'a pas été publié à la date prévue : :reason. Les chapitres suivants attendent.',
+            'reason' => [
+                'text' => 'il n\'a pas de texte',
+                'writer' => 'il n\'a pas de plume',
+                'both' => 'il n\'a ni texte ni plume',
+            ],
+        ],
         'text_saved' => [
             'name' => 'Un autre plume d\'un chapitre d\'une écriture collaborative a enregistré le texte',
             'display' => ':writer_name a enregistré le texte du chapitre :number de « <a href=":activity_url">:activity_name</a> », que vous écrivez ensemble.',

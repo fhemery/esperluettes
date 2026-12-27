@@ -7,10 +7,13 @@ use App\Domains\Calendar\Private\Activities\CollaborativeStory\Models\Collaborat
 use App\Domains\Calendar\Private\Activities\CollaborativeStory\Models\CollaborativeStorySettings;
 use App\Domains\Calendar\Private\Activities\CollaborativeStory\Models\PlannedChapter;
 use App\Domains\Calendar\Private\Activities\CollaborativeStory\Models\PlannedChapterWriter;
+use App\Domains\Calendar\Private\Activities\CollaborativeStory\Notifications\ChapterHeldNotification;
 use App\Domains\Calendar\Private\Activities\CollaborativeStory\Notifications\PlannedChapterPublishedNotification;
 use App\Domains\Calendar\Private\Activities\CollaborativeStory\Notifications\PlanningChangedNotification;
 use App\Domains\Calendar\Private\Activities\CollaborativeStory\Notifications\TextSavedNotification;
 use App\Domains\Calendar\Private\Activities\CollaborativeStory\Notifications\WithoutWriterNotification;
+use App\Domains\Calendar\Private\Activities\CollaborativeStory\Notifications\WritingOpenNotification;
+use App\Domains\Calendar\Private\Activities\CollaborativeStory\Services\CollaborativeStoryAlerts;
 use App\Domains\Calendar\Private\Activities\CollaborativeStory\Services\CollaborativeStoryAutoPublisher;
 use App\Domains\Calendar\Private\Activities\CollaborativeStory\Services\CollaborativeStoryConfigService;
 use App\Domains\Calendar\Private\Activities\CollaborativeStory\Services\CollaborativeStoryNotifier;
@@ -25,6 +28,7 @@ use App\Domains\Calendar\Private\Models\Activity;
 use App\Domains\Story\Public\Api\StoryPublicApi;
 use App\Domains\Story\Public\Contracts\ChapterDraftDto;
 use Illuminate\Database\Events\TransactionBeginning;
+use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
@@ -484,6 +488,8 @@ function collaborativeNotifications(string $suffix): array
         'without_writer' => WithoutWriterNotification::class,
         'text_saved' => TextSavedNotification::class,
         'chapter_published' => PlannedChapterPublishedNotification::class,
+        'writing_open' => WritingOpenNotification::class,
+        'chapter_held' => ChapterHeldNotification::class,
     ][$suffix];
 
     return DB::table('notifications')->where('content_key', "calendar.collaborative_story.$suffix")->orderBy('id')->get()
@@ -509,6 +515,7 @@ function failCollaborativeStoryNotifications(): void
     app()->forgetInstance(CollaborativeStoryWritingService::class);
     app()->forgetInstance(CollaborativeStoryPublicationService::class);
     app()->forgetInstance(RecordPlannedChapterPublication::class);
+    app()->forgetInstance(CollaborativeStoryAlerts::class);
 }
 
 /** The migration that records the mise en service of the notifications. */
@@ -517,10 +524,131 @@ function notificationMomentsMigration(): object
     return require base_path('app/Domains/Calendar/Private/Activities/CollaborativeStory/Database/Migrations/2026_12_30_100000_add_notification_moments_to_calendar_collaborative_story_tables.php');
 }
 
+/** The migration that adds the « told » marks of N2 and N5, with its backfill. */
+function notifiedMarksMigration(): object
+{
+    return require base_path('app/Domains/Calendar/Private/Activities/CollaborativeStory/Database/Migrations/2026_12_30_100100_add_notified_marks_to_calendar_collaborative_story_tables.php');
+}
+
 /** Run the mise en service again, as on a database holding the current activities. */
 function releaseCollaborativeStoryNotifications(): void
 {
-    $migration = notificationMomentsMigration();
-    $migration->down();
-    $migration->up();
+    $marks = notifiedMarksMigration();
+    $moments = notificationMomentsMigration();
+    $marks->down();
+    $moments->down();
+    $moments->up();
+    $marks->up();
+}
+
+/** Undo `failCollaborativeStoryNotifications()`: the next resolutions get the real notifier. */
+function restoreCollaborativeStoryNotifications(): void
+{
+    app()->forgetInstance(CollaborativeStoryNotifier::class);
+    app()->forgetInstance(CollaborativeStoryAlerts::class);
+    app()->forgetInstance(CollaborativeStoryWritingService::class);
+    app()->forgetInstance(CollaborativeStoryPublicationService::class);
+    app()->forgetInstance(RecordPlannedChapterPublication::class);
+}
+
+/** One run of the 5-minute command. */
+function runCollaborativeStoryCommand(int $times = 1): void
+{
+    for ($i = 0; $i < $times; $i++) {
+        Artisan::call('calendar:collaborative-story-publish');
+    }
+}
+
+/**
+ * Every recipient of one collaborative-story type, over all its notifications, sorted.
+ *
+ * @return list<int>
+ */
+function collaborativeRecipients(string $suffix): array
+{
+    $users = [];
+    foreach (collaborativeNotifications($suffix) as $n) {
+        $users = array_merge($users, $n['users']);
+    }
+    sort($users);
+
+    return $users;
+}
+
+/** `opening_notified_at` of a plume on a planned chapter, read in SQL. */
+function openingNotifiedAt(int $plannedChapterId, int $userId): ?string
+{
+    return DB::table('calendar_collaborative_story_chapter_writers')
+        ->where('planned_chapter_id', $plannedChapterId)->where('user_id', $userId)->value('opening_notified_at');
+}
+
+/** `held_notified_for` of a planned chapter, read in SQL. */
+function heldNotifiedFor(int $plannedChapterId): ?string
+{
+    return DB::table('calendar_collaborative_story_chapters')->where('id', $plannedChapterId)->value('held_notified_for');
+}
+
+/**
+ * `dueChapter()` held at its date: `$text` is the content of its Story chapter (null: no
+ * chapter at all), `$withWriter` false takes Alice off. Returns the same object plus
+ * { creator } (the activity creator's id).
+ */
+function heldChapter(TestCase $t, ?string $text = '', bool $withWriter = true): object
+{
+    $w = dueChapter($t);
+    if ($text === null) {
+        $w->planned->update(['chapter_id' => null]);
+    } else {
+        // Raw: the chapter form refuses a blank text.
+        DB::table('story_chapters')->where('id', $w->chapter->id)->update(['content' => $text]);
+    }
+    if (! $withWriter) {
+        PlannedChapterWriter::query()->where('planned_chapter_id', $w->planned->id)->delete();
+    }
+    $w->creator = (int) $w->cs->activity->created_by_user_id;
+
+    return $w;
+}
+
+/** Sign `$userId` up to the activity of `$w` and make them plume of a planned chapter. */
+function addPlume(object $w, int $plannedChapterId, int $userId): void
+{
+    joinCollaborativeStory($w->cs->id, $userId);
+    PlannedChapterWriter::create(['planned_chapter_id' => $plannedChapterId, 'user_id' => $userId]);
+}
+
+/** A planning save keeping a chapter's dates (or the given ones) with `$userIds` as its plumes, by the creator. */
+function replanChapter(object $w, PlannedChapter $planned, array $userIds, ?DateTimeInterface $ends = null, ?DateTimeInterface $publishes = null): void
+{
+    $planned->refresh();
+    savePlanning($w->cs, [
+        $planned->id => planningRow($ends ?? $planned->writing_ends_at, $publishes ?? $planned->publishes_at, $userIds),
+    ], actorId: (int) $w->cs->activity->created_by_user_id);
+}
+
+/**
+ * Another running activity of `$w`'s story account, on its own story (with one published
+ * chapter), with Alice signed up and plume of its chapter 1 (open, not written).
+ * Returns { cs, story, planned }.
+ */
+function otherRunningActivity(TestCase $t, object $w, string $name): object
+{
+    $story = publicStory('Histoire de ' . $name, $w->owner->id);
+    createPublishedChapter($t, $story, $w->owner);
+    $cs = createCollaborativeStory($t, [
+        'name' => $name,
+        'preview_starts_at' => now()->subDays(10),
+        'active_starts_at' => now()->subDays(5),
+        'active_ends_at' => now()->addDays(30),
+    ], ['base_story_id' => $story->id, 'base_story_owner_id' => $w->owner->id], actorUserId: (int) $w->cs->activity->created_by_user_id);
+    joinCollaborativeStory($cs->id, $w->alice->id);
+    $planned = planChapter($cs, [], [$w->alice->id]);
+
+    return (object) compact('cs', 'story', 'planned');
+}
+
+/** Every notification of the plugin, whatever its type. */
+function anyCollaborativeNotificationCount(): int
+{
+    return DB::table('notifications')->where('content_key', 'like', 'calendar.collaborative_story.%')->count();
 }

@@ -17,6 +17,15 @@ assumption most likely to be reversed, something deliberately left out, what to
 double-check. Newest entry first; 3–8 lines each; never a summary of the
 section you just wrote.
 
+### BUILD phase 3 → next
+
+- SQLite trap: an unknown double-quoted column in a `WHERE` is read as a string literal, so with the stamp columns missing `notifyOpening()` silently matches nothing instead of throwing; only `held_notified_for` (in an `UPDATE … SET`) raises. `NotificationsReleaseTest` asserts that one only. On MySQL both throw and are reported.
+- `ChapterDraftDto::$isBlank` has no default: any new construction outside `ChapterDraftService::toDto()` must pass it.
+- Test helpers: `heldChapter()`, `replanChapter()`, `addPlume()`, `otherRunningActivity()`, `runCollaborativeStoryCommand()`; `restoreCollaborativeStoryNotifications()` undoes `failCollaborativeStoryNotifications()` (the command resolves `CollaborativeStoryAlerts` fresh each run).
+- The e2e seeder test needs `E2eProfilesSeeder`: without profiles `plumes()` filters everyone out and « no notification » passes vacuously. It also checks the TURN plume can write.
+- N2/N5 send inside their own locked transaction (not `afterCommit()`), so a failed send rolls the stamp back; Calendar `AGENTS.md` states this exception.
+- Lang names follow phases 1 and 2 (sentence about « je ») rather than §1.6's « Écriture collaborative : … » labels (A21).
+
 ### BUILD phase 2 → phase 3
 
 - `CollaborativeStoryNotifier` now also takes `StoryPublicApi` and `ActivityLock`; `WritingService` and `PublicationService` take the notifier, so `failCollaborativeStoryNotifications()` also forgets them. A route caches its controller across requests of one test: to retry after a failing mock, call the (fresh) notifier directly.
@@ -588,6 +597,8 @@ Each is a decision the user may want to reverse — WRAP surfaces them.
 | A18 | A plume without `user-confirmed` or without any of the activity's roles gets nothing: the links would be refused | DESIGN | Yes |
 | A19 | N4 gives no title to a plume who cannot read the story, no activity link once archived, and is not sent in draft or if the chapter is already withdrawn | DESIGN | Yes |
 | A20 | A gestionnaire who makes themself plume of an open chapter gets N2 | DESIGN | Yes |
+| A21 | N2 and N5 preference labels follow those shipped in phases 1–2 (« Je peux écrire un chapitre d'une écriture collaborative dont je suis plume », « Un chapitre d'une écriture collaborative que j'ai créée n'a pas été publié à sa date ») rather than §1.6's « Écriture collaborative : … » form, so the six read alike | BUILD 3 | Yes, lang file only |
+| A22 | N5 does not say the text is missing while the base story is unavailable or its account is no longer an author (publication is held for another cause, outside A7) | BUILD 3 | Yes |
 
 ## 5. Build & verify log
 
@@ -597,3 +608,4 @@ results go here too, under their id.
 
 - Phase 1 (N1, N6): `PlanningChangedNotification`, `WithoutWriterNotification`, `CollaborativeStoryNotifier`; planning save, `leave()` and `removeUser()` send after commit. Gate green.
 - Phase 2 (N3, N4): `TextSavedNotification`, `PlannedChapterPublishedNotification`, `notifications_after` and `text_notified_at` migration; `textSaved()` and `chapterPublished()` registered through `afterCommit()` from the writing save and `record()`. Gate green.
+- Phase 3 (N2, N5): `WritingOpenNotification`, `ChapterHeldNotification`, `CollaborativeStoryAlerts` (`notifyOpening()`, `notifyHeld()`) run by `calendar:collaborative-story-publish` after `publishDue()`, each in its own try/report; migration adds `opening_notified_at` (backfilled for the chapter open at release) and `held_notified_for`; `ChapterDraftDto::$isBlank` from Story's `isBlank`; e2e seeder marks TURN's open plume as told. Gate green. Contradiction: on SQLite a missing `opening_notified_at` is not an error (see handoff).

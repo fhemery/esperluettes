@@ -7,10 +7,12 @@ namespace App\Domains\Calendar\Private\Activities\CollaborativeStory;
 use App\Domains\Auth\Public\Events\UserDeactivated;
 use App\Domains\Auth\Public\Events\UserDeleted;
 use App\Domains\Auth\Public\Api\Roles;
+use App\Domains\Calendar\Private\Activities\CollaborativeStory\Notifications\ChapterHeldNotification;
 use App\Domains\Calendar\Private\Activities\CollaborativeStory\Notifications\PlannedChapterPublishedNotification;
 use App\Domains\Calendar\Private\Activities\CollaborativeStory\Notifications\PlanningChangedNotification;
 use App\Domains\Calendar\Private\Activities\CollaborativeStory\Notifications\TextSavedNotification;
 use App\Domains\Calendar\Private\Activities\CollaborativeStory\Notifications\WithoutWriterNotification;
+use App\Domains\Calendar\Private\Activities\CollaborativeStory\Notifications\WritingOpenNotification;
 use App\Domains\Notification\Public\Services\NotificationFactory;
 use App\Domains\Calendar\Private\Activities\CollaborativeStory\Console\PublishCollaborativeChaptersCommand;
 use App\Domains\Calendar\Private\Activities\CollaborativeStory\Listeners\RecordPlannedChapterPublication;
@@ -68,7 +70,7 @@ class CollaborativeStoryServiceProvider extends ServiceProvider
 
     /**
      * The group `calendar` is registered by `QuoteContestServiceProvider`, booted just
-     * before this one. Both types are switchable; N6 is shown to staff only.
+     * before this one. Every type is switchable; N5 and N6 are shown to staff only.
      */
     private function registerNotifications(): void
     {
@@ -94,6 +96,21 @@ class CollaborativeStoryServiceProvider extends ServiceProvider
             class: PlannedChapterPublishedNotification::class,
             groupId: 'calendar',
             nameKey: $lang . 'chapter_published.name',
+        );
+
+        $factory->register(
+            type: WritingOpenNotification::type(),
+            class: WritingOpenNotification::class,
+            groupId: 'calendar',
+            nameKey: $lang . 'writing_open.name',
+        );
+
+        $factory->register(
+            type: ChapterHeldNotification::type(),
+            class: ChapterHeldNotification::class,
+            groupId: 'calendar',
+            nameKey: $lang . 'chapter_held.name',
+            visibleToRoles: [Roles::MODERATOR, Roles::ADMIN, Roles::TECH_ADMIN],
         );
 
         $factory->register(

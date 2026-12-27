@@ -121,4 +121,20 @@ describe('calendar:collaborative-story-publish command', function () {
 
         expect(Artisan::output())->toMatch('/\*\/5 \* \* \* \*\s+php artisan calendar:collaborative-story-publish/');
     });
+
+    it('a failing notification stops neither the publication nor the other activities', function () {
+        $w = dueChapter($this);
+        $bob = bob($this, ['name' => 'Bob']);
+        $next = nextPlannedDraft($this, $w, ['writing_ends_at' => now()->addDays(3), 'publishes_at' => now()->addDays(4)]);
+        addPlume($w, $next->id, $bob->id);
+        $other = otherDueChapter($this, $w);
+        Exceptions::fake();
+        failCollaborativeStoryNotifications();
+
+        Artisan::call('calendar:collaborative-story-publish');
+
+        expect(Artisan::output())->toContain('Published 2 chapter(s), 1 failure(s).')
+            ->and($w->planned->fresh()->published_at)->not->toBeNull()
+            ->and($other->planned->fresh()->published_at)->not->toBeNull();
+    });
 });

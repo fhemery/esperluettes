@@ -95,7 +95,7 @@ class CollaborativeStoryAutoPublisher
      * Active start passed, and the earliest of the end and archive dates absent, in the
      * future or less than GRACE_HOURS ago. `Activity::state` cannot say the last part.
      */
-    private function isOpen(Activity $activity, Carbon $now): bool
+    public function isOpen(Activity $activity, Carbon $now): bool
     {
         if (
             $activity->preview_starts_at === null || $activity->preview_starts_at->greaterThan($now)
