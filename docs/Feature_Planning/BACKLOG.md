@@ -27,7 +27,6 @@ scoped to the task that actually changed.
 - **Fanart — seed a report reason for the fanart moderation topic in production** · `fanart-report-prod-reason/` · interactive · complexity:2 · TODO
 - **Moderation — return the guard's refusal message to the report modal** · `moderation-report-guard-message/` · interactive · complexity:2 · TODO
 - **Chapter annotations — image annotation** · `annotations-images/` · interactive · TODO: split from `annotations-v4/` REFINE; needs a stable block id persisted through Editor + Story first.
-- **Calendar — collaborative writing: notifications to writers and managers** · `collaborative-stories-notifications/` · interactive · complexity:3 · READY
 - **Release mechanism with release note and rollout plan** · `release-notes/` · interactive · TODO
 - **`shared/dark_theme` — honour `role_based`** · `dark-theme-role-based/` · interactive · TODO: leftover from `feature-toggle-registration` (spec §9). Checked once at boot with no user, so `role_based` acts as `off`.
 - **Shared — button contrast in light themes** · `shared-button-contrast/` · interactive · TODO: leftover from `multiedit-chapter-switch-block/` WRAP — primary buttons 3.1–3.6 and accent 3.02 (spring) in light mode, below AA.
@@ -49,6 +48,7 @@ scoped to the task that actually changed.
 
 ## Done
 
+- [`collaborative-stories-notifications`](_done/collaborative-stories-notifications.md) · « Écriture collaborative » sends six notifications: planning changed, writing open, co-plume save and chapter published to plumes, chapter held and chapter left without plume to the activity creator.
 - [`collaborative-stories-publication`](_done/collaborative-stories-publication.md) · « Écriture collaborative » chapters published automatically at their planned date by a 5-minute Calendar command through a new Story draft-publish API; dates past at the release stay manual (`automatic_after`); « Dates indicatives » sentence removed
 - [`collaborative-stories-writing`](_done/collaborative-stories-writing.md) · « Écriture collaborative » planning (plumes, deadlines, indicative dates) on the edit page, plume writing form on the activity page through a narrow Story draft API, one-activity-per-story and base-story lock, mention des plumes at first publication, tabbed edit page
 - [`collaborative-stories-activities`](_done/collaborative-stories-activities.md) · « Écriture collaborative » Calendar activity type: sign-up deadline, optional base story picked by « Le Jardin » (site Config parameter) or own stories, member sign-up with availability, admin participant list

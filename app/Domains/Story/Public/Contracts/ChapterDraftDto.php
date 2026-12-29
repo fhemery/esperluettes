@@ -18,5 +18,7 @@ final class ChapterDraftDto
         /** Opaque; changes whenever title, text or note change, whoever saves. */
         public readonly string $fingerprint,
         public readonly bool $isBlockDocument,
+        /** Nothing left in the text once tags and spaces are removed: the test publication uses (an image alone is blank). */
+        public readonly bool $isBlank,
     ) {}
 }

@@ -164,6 +164,19 @@ agent shims, the docs and the dev scripts, surfaced by finished tasks.
     text only reached the body. Fix: the fix prompt gives the subject to use
     (`fix(<scope>): …`), so the agent text is not lost.
 
+20. **A test-helper deliverable was written that deptrac refuses.**
+    *(collaborative-stories-notifications)* PLAN asked for a helper binding a partial
+    mock of `NotificationPublicApi` in `Tests/.../helpers.php`; deptrac analyses
+    helpers and rejects `NotificationPublic` there, so BUILD deviated (mock the
+    plugin's notifier). Fix: `plan-phases` / `add-notification` say that test
+    helpers obey the same deptrac layers as code — fake at the domain's own seam.
+
+21. **A functional spec stated a fact about existing code that was false.**
+    *(collaborative-stories-notifications)* REFINE wrote that an image alone counts
+    as text for publication; DESIGN found the code says the opposite and corrected
+    §1.4.5 and A14. Fix: REFINE verifies every « existing behaviour » claim that a
+    requirement leans on against the code (and its test) before it is confirmed.
+
 ## Why
 
 So that what one task learns the hard way is fixed for the next, instead of

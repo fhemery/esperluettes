@@ -81,7 +81,7 @@ page. This is slice 1 of 3: assignment, writing, publication and credit are in
 - **Non-goals:** Discord publication, contacting writers off Discord, creating/sharing the « Le Jardin »
   account, public participant list, cap, structured availability, notifications.
 - **Deferred slices:** [`collaborative-stories-writing`](./collaborative-stories-writing.md),
-  [`collaborative-stories-notifications`](../collaborative-stories-notifications/00-request.md) (already in the backlog).
+  [`collaborative-stories-notifications`](./collaborative-stories-notifications.md) (already in the backlog).
 - **Not seen in a browser:** the « non défini » / « désactivé » panel states, private/deleted story
   warnings, the radios under the real dark-theme switch, error placement. PHP tests cover them.
 - **Feature e2e spec deleted** (default), with `CollaborativeStoryActivityPage.ts` and the unused

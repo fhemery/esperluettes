@@ -77,7 +77,7 @@ existing `ChapterPublished` and Story's « publié automatiquement » notificati
 ## Not done
 
 - **Non-goals:** notifications to plumes and gestionnaires → next task
-  [`collaborative-stories-notifications`](../collaborative-stories-notifications/00-request.md);
+  [`collaborative-stories-notifications`](./collaborative-stories-notifications.md);
   fixing the stale-form withdrawal (A14); a lock on the ordinary chapter form (A18: two
   notifications are possible if it publishes at the very instant of the check).
 - **No e2e spec** was added (nothing browser-only); nothing to retire.

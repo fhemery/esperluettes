@@ -35,6 +35,7 @@ class CollaborativeStoryPlanningService
         private readonly CollaborativeStoryPlanningReader $reader,
         private readonly CollaborativeStoryConfigService $config,
         private readonly CollaborativeStoryPublicationService $publications,
+        private readonly CollaborativeStoryNotifier $notifier,
     ) {}
 
     /**
@@ -44,12 +45,12 @@ class CollaborativeStoryPlanningService
      *
      * @throws ValidationException error bag `planning`: `chapters.<key>.<field>`, or `planning`
      */
-    public function save(int $activityId, array $rows, array $removedIds): void
+    public function save(int $activityId, array $rows, array $removedIds, ?int $actorId = null): void
     {
         // Repair a missed recording or mention first: published chapters are frozen below.
         $this->publications->settle($activityId);
 
-        DB::transaction(function () use ($activityId, $rows, $removedIds) {
+        DB::transaction(function () use ($activityId, $rows, $removedIds, $actorId) {
             $activity = $this->lock->lock($activityId) ?? throw new ModelNotFoundException();
 
             if (ActivityFinished::check($activity->active_ends_at, $activity->archived_at)) {
@@ -92,7 +93,13 @@ class CollaborativeStoryPlanningService
                 $this->refuse($errors);
             }
 
+            // Before `apply()`, which updates the stored chapters the dates are compared with.
+            $changes = $this->changesByUser($items, $existing, $removeIds);
             $this->apply($activity->id, $items, $removeIds);
+
+            if ($changes !== []) {
+                $this->notifier->afterCommit(fn () => $this->notifier->planningChanged($activity, $changes, $actorId));
+            }
         });
     }
 
@@ -118,17 +125,77 @@ class CollaborativeStoryPlanningService
      * Take a user off every unpublished chapter of an activity. The caller holds the
      * activity lock (`ActivityLock`, first statement of its transaction); the planning
      * is still read with `lockForUpdate()`, so no earlier snapshot can hide a row.
+     *
+     * @return list<int> the numbers of the chapters left without any plume
      */
-    public function releaseWriter(Activity $locked, int $userId): void
+    public function releaseWriter(Activity $locked, int $userId): array
     {
+        $left = [];
         foreach ($this->reader->read($locked, lock: true)->chapters as $state) {
             if (! $state->isPublished && in_array($userId, $state->writerIds, true)) {
                 PlannedChapterWriter::query()
                     ->where('planned_chapter_id', $state->chapter->id)
                     ->where('user_id', $userId)
                     ->delete();
+                if ($state->writerIds === [$userId]) {
+                    $left[] = $state->number;
+                }
             }
         }
+
+        return $left;
+    }
+
+    /**
+     * What each plume is told about this save: by user id, in chapter order, the chapters
+     * removed (numbered as before the save) last. A frozen item never changes.
+     *
+     * @param list<array<string,mixed>> $items the list the save leaves
+     * @param array<string, PlannedChapterState> $existing
+     * @param list<int> $removeIds
+     * @return array<int, list<array{kind: string, number: int}>>
+     */
+    private function changesByUser(array $items, array $existing, array $removeIds): array
+    {
+        $changes = [];
+        foreach ($items as $index => $item) {
+            if ($item['frozen']) {
+                continue;
+            }
+            /** @var ?PlannedChapterState $state */
+            $state = $item['state'];
+            $number = $index + 1;
+            $before = $state?->writerIds ?? [];
+
+            foreach (array_diff($item['users'], $before) as $userId) {
+                $changes[$userId][] = ['kind' => 'added', 'number' => $number];
+            }
+            foreach (array_diff($before, $item['users']) as $userId) {
+                $changes[$userId][] = ['kind' => 'removed', 'number' => $number];
+            }
+            if ($state !== null && ! $this->sameMinute($item['ends'], $state->chapter->writing_ends_at, $item['publishes'], $state->chapter->publishes_at)) {
+                foreach (array_intersect($before, $item['users']) as $userId) {
+                    $changes[$userId][] = ['kind' => 'dates', 'number' => $number];
+                }
+            }
+        }
+
+        foreach ($existing as $state) {
+            if (in_array($state->chapter->id, $removeIds, true)) {
+                foreach ($state->writerIds as $userId) {
+                    $changes[$userId][] = ['kind' => 'withdrawn', 'number' => $state->number];
+                }
+            }
+        }
+
+        return $changes;
+    }
+
+    private function sameMinute(?Carbon $ends, mixed $storedEnds, ?Carbon $publishes, mixed $storedPublishes): bool
+    {
+        $same = fn (?Carbon $a, mixed $b) => $a === null ? $this->minute($b) === null : $a->equalTo($this->minute($b));
+
+        return $same($ends, $storedEnds) && $same($publishes, $storedPublishes);
     }
 
     /**

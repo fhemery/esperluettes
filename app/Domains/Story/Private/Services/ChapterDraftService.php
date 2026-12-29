@@ -214,6 +214,7 @@ class ChapterDraftService
             authorNote: $chapter->author_note,
             fingerprint: $this->fingerprint($chapter),
             isBlockDocument: $this->isBlockDocument($chapter),
+            isBlank: $this->isBlank((string) $chapter->content),
         );
     }
 }

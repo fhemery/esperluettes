@@ -23,6 +23,7 @@ class CollaborativeStoryPublicationService
         private readonly ActivityLock $lock,
         private readonly StoryPublicApi $stories,
         private readonly ProfilePublicApi $profiles,
+        private readonly CollaborativeStoryNotifier $notifier,
     ) {}
 
     /**
@@ -36,18 +37,26 @@ class CollaborativeStoryPublicationService
             return;
         }
 
-        DB::transaction(function () use ($activityId, $plannedChapterId) {
+        $recorded = DB::transaction(function () use ($activityId, $plannedChapterId) {
             $planned = $this->lockedChapter((int) $activityId, $plannedChapterId);
             if ($planned === null || $planned->published_at !== null || $planned->chapter_id === null) {
-                return;
+                return false;
             }
 
             $chapterId = (int) $planned->chapter_id;
             $first = ($this->stories->getChaptersByIds([$chapterId])[$chapterId] ?? null)?->firstPublishedAt;
-            if ($first !== null) {
-                $planned->update(['published_at' => Carbon::instance($first)]);
+            if ($first === null) {
+                return false;
             }
+            $planned->update(['published_at' => Carbon::instance($first)]);
+
+            return true;
         });
+
+        // Before the mention's transaction, so that a failing mention cannot lose it.
+        if ($recorded) {
+            $this->notifier->afterCommit(fn () => $this->notifier->chapterPublished($plannedChapterId));
+        }
 
         DB::transaction(function () use ($activityId, $plannedChapterId) {
             $planned = $this->lockedChapter((int) $activityId, $plannedChapterId);

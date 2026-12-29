@@ -185,4 +185,43 @@ return [
         'registration_ends_before_preview_start' => 'La fin des inscriptions ne peut pas précéder l\'ouverture de l\'activité.',
         'registration_ends_after_activity_end' => 'La fin des inscriptions ne peut pas dépasser la fin de l\'activité.',
     ],
+    'notification' => [
+        'list_and' => ' et ',
+        'planning_changed' => [
+            'name' => 'Le planning d\'une écriture collaborative dont je suis plume a changé',
+            'display' => 'Le planning de « <a href=":activity_url">:activity_name</a> » a changé pour vous.',
+            'line' => [
+                'added' => 'Chapitre :number : vous en êtes plume.',
+                'removed' => 'Chapitre :number : vous n\'en êtes plus plume.',
+                'dates' => 'Chapitre :number : les dates ont changé.',
+                'withdrawn' => 'Ancien chapitre :number : retiré du planning.',
+            ],
+        ],
+        'writing_open' => [
+            'name' => 'Je peux écrire un chapitre d\'une écriture collaborative dont je suis plume',
+            'display' => 'Vous pouvez écrire le chapitre :number de « <a href=":activity_url">:activity_name</a> ».',
+        ],
+        'chapter_held' => [
+            'name' => 'Un chapitre d\'une écriture collaborative que j\'ai créée n\'a pas été publié à sa date',
+            'display' => 'Le chapitre :number de « <a href=":activity_url">:activity_name</a> » n\'a pas été publié à la date prévue : :reason. Les chapitres suivants attendent.',
+            'reason' => [
+                'text' => 'il n\'a pas de texte',
+                'writer' => 'il n\'a pas de plume',
+                'both' => 'il n\'a ni texte ni plume',
+            ],
+        ],
+        'text_saved' => [
+            'name' => 'Un autre plume d\'un chapitre d\'une écriture collaborative a enregistré le texte',
+            'display' => ':writer_name a enregistré le texte du chapitre :number de « <a href=":activity_url">:activity_name</a> », que vous écrivez ensemble.',
+        ],
+        'chapter_published' => [
+            'name' => 'Un chapitre d\'une écriture collaborative dont je suis plume est publié',
+            'display' => 'Le chapitre :number de « :activity », dont vous êtes plume, est publié : « <a href=":chapter_url">:chapter_title</a> ».',
+            'display_no_title' => 'Le chapitre :number de « :activity », dont vous êtes plume, est publié.',
+        ],
+        'without_writer' => [
+            'name' => 'Un chapitre d\'une écriture collaborative que j\'ai créée n\'a plus de plume',
+            'display' => 'Le chapitre :numbers de « <a href=":activity_url">:activity_name</a> » n\'a plus de plume.|Les chapitres :numbers de « <a href=":activity_url">:activity_name</a> » n\'ont plus de plume.',
+        ],
+    ],
 ];

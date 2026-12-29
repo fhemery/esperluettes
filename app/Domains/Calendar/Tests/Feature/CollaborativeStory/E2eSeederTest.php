@@ -7,6 +7,8 @@ use App\Domains\Calendar\Database\Seeders\E2eCollaborativeStorySeeder;
 use App\Domains\Calendar\Private\Activities\CollaborativeStory\Models\CollaborativeStoryParticipant;
 use App\Domains\Calendar\Private\Activities\CollaborativeStory\Models\CollaborativeStorySettings;
 use App\Domains\Calendar\Private\Activities\CollaborativeStory\Services\CollaborativeStoryConfigService;
+use App\Domains\Calendar\Private\Activities\CollaborativeStory\Services\CollaborativeStoryWritingService;
+use App\Domains\Profile\Database\Seeders\E2eProfilesSeeder;
 use App\Domains\Calendar\Private\Models\Activity;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -67,5 +69,19 @@ describe('Collaborative story e2e seeder', function () {
         foreach (Activity::pluck('id') as $id) {
             expect(autoPublisher()->publishDue((int) $id))->toBeFalse();
         }
+    });
+
+    it('sends no notification on the first run', function () {
+        $this->seed(E2eAccountsSeeder::class);
+        // The plumes must be able to receive: their profiles, as the full e2e seed makes them.
+        $this->seed(E2eProfilesSeeder::class);
+        publicStory('Histoire E2E', (int) DB::table('users')->where('email', E2eAccountsSeeder::AUTHOR_EMAIL)->value('id'), ['slug' => 'histoire-e2e-1']);
+        $this->seed(E2eCollaborativeStorySeeder::class);
+        $turn = Activity::where('slug', E2eCollaborativeStorySeeder::TURN_SLUG)->firstOrFail();
+        expect(app(CollaborativeStoryWritingService::class)->panelFor($turn, (int) DB::table('users')->where('email', E2eAccountsSeeder::CONFIRMED_EMAIL)->value('id')))->not->toBeNull()->refusal->toBeNull();
+
+        runCollaborativeStoryCommand();
+
+        expect(anyCollaborativeNotificationCount())->toBe(0);
     });
 });

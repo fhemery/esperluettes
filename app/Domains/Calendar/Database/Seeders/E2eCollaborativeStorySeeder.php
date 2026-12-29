@@ -118,7 +118,11 @@ class E2eCollaborativeStorySeeder extends Seeder
             ['registration_ends_at' => now()->subDays(6)] + $this->ownStory($template, $author, 'Histoire collaborative en cours'));
         $this->join($turn, $confirmed, self::CONFIRMED_AVAILABILITY);
         $this->join($turn, $author, self::AUTHOR_AVAILABILITY);
-        $this->plan($turn, 1, [$confirmed], 2, 4);
+        $open = $this->plan($turn, 1, [$confirmed], 2, 4);
+        // Already open: its plume is seeded as told, as the release migration marks such a chapter.
+        DB::table('calendar_collaborative_story_chapter_writers')
+            ->where('planned_chapter_id', $open->id)
+            ->update(['opening_notified_at' => now()]);
         $this->plan($turn, 2, [$author], 6, 8);
 
         // Chapter 1 published, chapter 2 written, chapter 3 without plume.

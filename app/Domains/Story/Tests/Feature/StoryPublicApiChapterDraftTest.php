@@ -327,3 +327,28 @@ describe('appendChapterCredit', function () {
             ->and(countEvents(ChapterUpdated::name()))->toBe($updates);
     });
 });
+
+describe('getChapterDraft: isBlank', function () {
+    it('says a draft is blank exactly when publication refuses it for its text', function (string $content, ?array $blocks, bool $blank) {
+        $owner = alice($this);
+        $story = publicStory('Jardin', $owner->id);
+        $chapter = createUnpublishedChapter($this, $story, $owner);
+        $update = ['content' => $content];
+        if ($blocks !== null) {
+            $update['content_blocks'] = json_encode($blocks);
+        }
+        Chapter::whereKey($chapter->id)->update($update);
+
+        $draft = draftApi()->getChapterDraft($story->id, $owner->id, $chapter->id);
+        $published = draftApi()->publishChapterDraft($story->id, $owner->id, $chapter->id);
+
+        expect($draft->isBlank)->toBe($blank)->and($published)->toBe(! $blank);
+    })->with([
+        'text' => ['<p>Il était une fois</p>', null, false],
+        'empty' => ['', null, true],
+        'nbsp entity' => ['<p>&nbsp;</p>', null, true],
+        'raw nbsp' => ["<p>\u{00A0}\u{00A0}</p>", null, true],
+        'image alone' => ['<figure><img src="a.png"></figure>', [['type' => 'image', 'src' => 'a.png']], true],
+        'image with a caption' => ['<figure><img src="a.png"><figcaption>Un jardin</figcaption></figure>', [['type' => 'image', 'src' => 'a.png', 'caption' => 'Un jardin']], false],
+    ]);
+});
