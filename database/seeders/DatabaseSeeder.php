@@ -37,7 +37,6 @@ class DatabaseSeeder extends Seeder
                 \App\Domains\Calendar\Database\Seeders\E2eCalendarSeeder::class,
                 \App\Domains\Calendar\Database\Seeders\E2eSecretGiftSeeder::class,
                 \App\Domains\Calendar\Database\Seeders\E2eCollaborativeStorySeeder::class,
-                \App\Domains\Calendar\Database\Seeders\E2eCollaborativeStoryNotificationsSeeder::class,
                 \App\Domains\Statistics\Database\Seeders\E2eStatisticsSeeder::class,
                 \App\Domains\Fanart\Database\Seeders\E2eFanartSeeder::class,
             ]);

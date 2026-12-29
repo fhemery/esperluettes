@@ -85,7 +85,7 @@ Calendar never touches `Story\Private`.
   autosave, history in the plume's form; reordering/inserting chapters; shifting dates in one click; approval before
   publication; removing a participant; Discord publication.
 - **Rows in BACKLOG:** [`collaborative-stories-publication`](./collaborative-stories-publication.md),
-  [`collaborative-stories-notifications`](../collaborative-stories-notifications/00-request.md) (already there).
+  [`collaborative-stories-notifications`](./collaborative-stories-notifications.md) (already there).
 - **Unverified:** two parallel first saves and the after-commit mention transactions on MySQL; the whole
   plume-writes → author-publishes → mention loop in one browser run (covered piecewise by PHP and the spec).
 - **Risks accepted:** the story account's own chapter form is not stale-protected; a note over 1000 chars (note +

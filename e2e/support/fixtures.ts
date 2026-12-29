@@ -337,12 +337,3 @@ export const FANART = {
   ids: { work: 1, chapterThree: 2, soundOne: 3, soundThree: 4 },
   titles: { work: 'Fanart oeuvre E2E' },
 } as const;
-
-/**
- * Collaborative-writing notifications, seeded by `E2eCollaborativeStorySeeder::seedNotifications()`:
- * `confirmed` has one N1 with four lines, `admin` (creator of every activity) three N5 and two N6.
- */
-export const COLLAB_NOTIFICATIONS = {
-  turnSlug: 'ecriture-collaborative-chapitre-en-cours',
-  turnName: 'Écriture collaborative — chapitre en cours',
-} as const;
